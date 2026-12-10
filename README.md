@@ -3,6 +3,8 @@
 > 웹캠 하나로 즐기는 2D 복싱 체감형 운동 게임 — **당신의 주먹이 곧 조이패드!**
 >
 > Godot 4.6 · MediaPipe Pose · 경량 1D-CNN(4프레임 Conv1D+GAP) 실시간 동작 인식
+>
+> 3인 팀 졸업작품 · 팀장 지혜성 — 동작 인식 모델과 게임 대부분 개발
 
 [![release](https://img.shields.io/github/v/release/wlgptjd333/body-hero?label=release)](https://github.com/wlgptjd333/body-hero/releases/latest)
 ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
