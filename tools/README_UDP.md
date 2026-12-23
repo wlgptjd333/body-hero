@@ -42,7 +42,7 @@ Godot은 **UDP 포트 4242**에서 **액션 문자열**만 받습니다. 글러�
 
 `tools\python_embed\python.exe` (Embedded Python)을 사용합니다. 모든 ML 패키지(`mediapipe`, `tensorflow`, `opencv-python` 등)가 포함되어 있어 별도 가상환경이 필요 없습니다.
 
-데이터 수집·학습 → [README_ML.md](README_ML.md) (학습 후 `tools`에 `.keras` 파일 생성)
+데이터 수집·학습 → [README](../README.md#개발-환경) (학습 후 `tools`에 `.keras` 파일 생성)
 2. **(로컬 추론)** 게임 실행(F5) 후: `python udp_send_webcam_ml.py`  
    - 로컬 모델/TensorFlow가 없으면 **pose_server를 같은 스크립트가 자동으로 띄움** (이미 5000 포트에 서버가 있으면 그대로 사용).  
    - 자동 시작을 끄려면: `python udp_send_webcam_ml.py --no-auto-server` 후 별도 터미널에서 `python pose_server.py`
