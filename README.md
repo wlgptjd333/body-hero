@@ -1,280 +1,115 @@
 # Body Hero
 
-> 웹캠 하나로 즐기는 2D 복싱 체감형 운동 게임 — **당신의 주먹이 곧 조이패드!**
->
-> Godot 4.6 · MediaPipe Pose · 경량 1D-CNN(4프레임 Conv1D+GAP) 실시간 동작 인식
->
-> 3인 팀 졸업작품 · 팀장 지혜성 — 동작 인식 모델과 게임 대부분 개발
+웹캠 하나로 하는 2D 복싱 게임입니다. 펀치, 어퍼컷, 가드, 스쿼트를 인식해 몬스터와 싸웁니다.
+전용 컨트롤러도, VR 장비도, GPU도 필요 없습니다.
 
-[![release](https://img.shields.io/github/v/release/wlgptjd333/body-hero?label=release)](https://github.com/wlgptjd333/body-hero/releases/latest)
-![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
-![engine](https://img.shields.io/badge/Godot-4.6-478cbf)
+[![release](https://img.shields.io/github/v/release/wlgptjd333/body-hero?style=flat-square&label=release&color=555)](https://github.com/wlgptjd333/body-hero/releases/latest)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-555?style=flat-square)
+![Godot 4.6](https://img.shields.io/badge/Godot-4.6-555?style=flat-square)
+[![MIT](https://img.shields.io/badge/license-MIT-555?style=flat-square)](LICENSE)
 
-전용 컨트롤러나 VR 장비 없이, 일반 USB·노트북 웹캠만으로 펀치·어퍼컷·가드·스쿼트를 인식해 몬스터와 싸웁니다.
+**[게임 다운로드 (Windows)](https://github.com/wlgptjd333/body-hero/releases/latest)**
 
-## 🥊 7가지 동작
+| 동작 분류 정확도 | 처리 시간 | 모델 크기 | 어퍼컷 인식 |
+|:---:|:---:|:---:|:---:|
+| **99.03%**<br/><sub>녹화 단위 홀드아웃</sub> | **11 ms**<br/><sub>프레임당 · 30 FPS · CPU</sub> | **19,783**<br/><sub>파라미터 (269 KB)</sub> | **37.3 → 91.0%**<br/><sub>v1.0 → v1.1 · 같은 기록 재생</sub> |
 
-| | |
-|:---:|:---:|
-| <img src="docs/images/actions/none.jpg" width="380"><br>**대기 (None)** | <img src="docs/images/actions/guard.jpg" width="380"><br>**가드 (Guard)** · 받는 데미지 감소 |
-| <img src="docs/images/actions/punch_l.jpg" width="380"><br>**왼손 펀치 (Punch L)** · 보통 데미지 | <img src="docs/images/actions/punch_r.jpg" width="380"><br>**오른손 펀치 (Punch R)** · 보통 데미지 |
-| <img src="docs/images/actions/upper_l.jpg" width="380"><br>**왼손 어퍼컷 (Upper L)** · 강한 데미지 | <img src="docs/images/actions/upper_r.jpg" width="380"><br>**오른손 어퍼컷 (Upper R)** · 강한 데미지 |
-| <img src="docs/images/actions/squat.jpg" width="380"><br>**스쿼트 (Squat)** · 체력 회복 | |
+## 동작 7가지
 
-> 💡 **어퍼컷 요령:** 팔꿈치를 직각에 가깝게 유지한 채 아래에서 위로 올리면 펀치로 잘못 인식되는 경우가 줄어듭니다.
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/images/actions/guard.jpg" width="250"><br/>**가드** · 받는 피해 감소 | <img src="docs/images/actions/punch_l.jpg" width="250"><br/>**왼손 펀치** | <img src="docs/images/actions/punch_r.jpg" width="250"><br/>**오른손 펀치** |
+| <img src="docs/images/actions/upper_l.jpg" width="250"><br/>**왼손 어퍼컷** · 강한 피해 | <img src="docs/images/actions/upper_r.jpg" width="250"><br/>**오른손 어퍼컷** · 강한 피해 | <img src="docs/images/actions/squat.jpg" width="250"><br/>**스쿼트** · 체력 회복 |
 
-## 🆕 v1.1.0 바뀐 점
+나머지 하나는 아무 동작도 하지 않는 **대기**입니다. 어퍼컷은 팔꿈치를 직각에 가깝게 유지한 채 올리면 더 잘 인식됩니다.
 
-| 항목 | v1.0.0 (졸업작품 시연) | v1.1.0 |
-|---|---|---|
-| 동작 인식 모델 | 시연용 4프레임 Conv1D+GAP | 같은 구조를 논문 반복 비교 실험 설정으로 다시 학습 |
-| 정밀(Precise) 직선 펀치 확정 | 2프레임 | **3프레임** |
-| 어퍼컷 정답 (같은 기록 재생) | 37.3% | **91.0%** |
-| 다른 공격이 먼저 나간 비율 | 24.8% | **4.0%** |
+## 시작하기
 
-- 실험자 1명의 실제 플레이 기록 기준입니다. 자세한 내용은 [`tools/MODEL_v1.1.md`](tools/MODEL_v1.1.md)를 보세요.
-- 더 빠른 반응을 원하면 설정에서 **균형(Balanced, 2프레임)** 프로필을 고르세요.
+1. [Releases](https://github.com/wlgptjd333/body-hero/releases/latest)에서 `BodyHero-v1.1.0.zip`을 받아 압축을 풉니다.
+2. `Body Hero.exe`를 실행합니다. 설치 과정은 없습니다.
+3. **설정 → 웹캠**에서 카메라를 고르고 **적용**을 누릅니다. 스테이지에 들어가면 인식이 자동으로 켜집니다.
 
-## 🎮 게임 다운로드 및 실행
+Windows가 실행을 막으면 **추가 정보 → 실행**을 누릅니다. 웹캠 없이 키보드만으로도 할 수 있습니다.
 
-**일반 사용자는 GitHub Release에서 ZIP 파일을 받아 실행하세요.** 소스 코드를 빌드할 필요가 없습니다.
-
-### 1. 다운로드
-
-[GitHub Releases](https://github.com/wlgptjd333/body-hero/releases) 페이지에서 **BodyHero-v1.1.0.zip**을 다운로드합니다. (v1.1.0: 동작 인식 모델 교체와 판정 개선. 바뀐 내용은 `tools/MODEL_v1.1.md`)
-
-### 2. 실행
-
-ZIP을 원하는 폴더에 압축 해제한 뒤, **`Body Hero.exe`**를 더블클릭하면 즉시 실행됩니다.
-
-- 별도 설치가 필요 없습니다.
-- 첫 실행 시 Windows Defender가 차단할 수 있습니다. "추가 정보 → 실행"을 클릭하세요.
-- **웹캠 없이도 키보드만으로 완벽하게 플레이할 수 있습니다.**
-
-### 3. 웹캠 ML 설정 (선택)
-
-웹캠을 사용하려면:
-1. 게임 실행 → [설정] → [웹캠] 탭
-2. [카메라 목록 새로고침] 클릭
-3. 사용할 웹캠 선택 → [적용]
-4. 스테이지 진입 시 웹캠 ML이 자동으로 실행됩니다
-
-### ⌨️ 키보드 조작법
-
-| 키 | 동작 |
-|----|------|
-| **A / Z** | 왼손 펀치 |
-| **D / C** | 오른손 펀치 |
-| **Q** | 왼손 어퍼컷 |
-| **E** | 오른손 어퍼컷 |
-| **Space** | 가드 (누르는 동안 유지) |
-| **S** | 스쿼트 (HP 회복) |
-
-> ⚠️ **리바인딩 지원**: 설정 메뉴에서 각 키를 원하는 키로 변경할 수 있습니다.
-
-### 💻 시스템 요구사항
-
-| 항목 | 최소 사양 |
-|------|-----------|
-| **OS** | Windows 10 / 11 (64비트) |
-| **RAM** | 8 GB 이상 권장 |
-| **CPU** | Intel Core i5-8세대 이상 (웹캠 ML 사용 시) |
-| **GPU** | 불필요 (CPU 전용 모드 기본) |
-| **웹캠** | USB 또는 내장 카메라 (선택사항) |
-| **저장공간** | 약 2 GB (압축 해제 시) |
-
----
-
-## 시스템 구조
-
-```mermaid
-graph LR
-    A["웹캠 (480x360)"] -->|"30 FPS"| B["MediaPipe Pose (33 landmarks)"]
-    B -->|"정규화 + 시퀀스"| C["Python UDP Bridge"]
-    C -->|"UDP 패킷"| D["Godot 4.6 게임 엔진"]
-    F["키보드 (A/D/Q/E/Space/S)"] --> D
-    D -->|"play_action"| E["게임 화면 (60 FPS)"]
-```
-
-## AI 인식 파이프라인
-
-```mermaid
-graph TD
-    A["웹캠 프레임"] -->|"30 FPS"| B["MediaPipe Pose 추론"]
-    B -->|"33 landmarks x 3 coords"| C["어깨 중심 정규화"]
-    C -->|"99 features"| D["4프레임 시퀀스 버퍼"]
-    D -->|"(4, 99)"| E["Conv1D 64, k=3"]
-    E --> F["GlobalAveragePooling1D"]
-    F --> G["Dense 7 Softmax"]
-    G -->|"액션 분류"| H["4단계 후처리<br/>EMA · 히스테리시스 · 어퍼컷 게이팅 · 재무장/쿨다운"]
-    H -->|"UDP"| I["Godot player.play_action"]
-```
-
-## 성능 및 AI 인식률
-
-졸업논문 4장의 측정값입니다. 실험 스크립트와 결과는 [`experiments/`](experiments/)에 있습니다.
-
-| 지표 | 수치 |
-|------|------|
-| **분류 정확도** | **99.03%** (녹화 단위 20% 홀드아웃, Macro F1 99.07%) |
-| 처음 보는 녹화 묶음 (5겹 교차검증) | 87~91% |
-| **모델 파라미터** | **19,783** |
-| 처리 시간 (포즈 추정 + 분류) | 프레임당 약 11 ms |
-| ML 파이프라인 / 게임 화면 | 30 FPS / 60 FPS |
-
-### 동작별 인식률 (녹화 단위 홀드아웃, 평가 기준 모델)
-
-| 동작 | Recall | Precision |
-|------|--------|-----------|
-| none (대기) | 98.1% | 99.1% |
-| guard (가드) | 98.7% | 99.8% |
-| punch_l (왼손 펀치) | 99.8% | 99.0% |
-| punch_r (오른손 펀치) | 97.3% | 98.8% |
-| upper_l (왼손 어퍼컷) | 99.9% | 99.8% |
-| upper_r (오른손 어퍼컷) | 99.9% | 97.3% |
-| squat (스쿼트) | 100.0% | 99.8% |
-
-### 인식 프로필
-
-| 프로필 | 직선 펀치 확정 | 어퍼컷 확정 | 특징 |
+| 키 | 동작 | 키 | 동작 |
 |---|---|---|---|
-| **정밀 (Precise, 기본)** | 3프레임 | 2프레임 | 잘못된 입력이 가장 적음 |
-| 균형 (Balanced) | 2프레임 | 2프레임 | 반응이 조금 더 빠름 |
-| 빠름 (Rapid) | 1프레임 | 1프레임 | 기준 확률도 낮춰 빠르지만 오발동이 늘 수 있음 |
-| 최대 속도 (Max Speed) | 1프레임 | 1프레임 | 가장 빠르고 가장 관대함 |
+| `A` / `Z` | 왼손 펀치 | `D` / `C` | 오른손 펀치 |
+| `Q` | 왼손 어퍼컷 | `E` | 오른손 어퍼컷 |
+| `Space` | 가드 (누르는 동안) | `S` | 스쿼트 |
 
-### ML 모델 구조
+권장 사양: Windows 10/11 64비트, RAM 8 GB, Intel 8세대 i5 이상, 저장공간 2 GB.
 
-- Conv1D(64, k=3) → BatchNorm → Dropout(0.25) → GlobalAveragePooling → Dropout(0.3) → Dense(7)
-- 파라미터: 19,783개
-- 모델 파일: `pose_classifier_seq_len4.keras` (269 KB)
+## 동작 원리
 
-## 🥊 스테이지 구성
-
-| 스테이지 | 몬스터 | 특징 |
-|----------|--------|------|
-| Stage 1 | 불고기 햄버거 | 느리지만 묵직한 펀치 |
-| Stage 2 | 콜라 몬스터 | 빠르고 강력한 공격 |
-| Stage 3 | 감자튀김 몬스터 | 날카로운 연속 공격 |
-| Stage 4 | 피자 몬스터 | 강한 내구도, 둔한 움직임 |
-| Stage 5 | 치킨 몬스터 | 모든 스탯 극한 |
-| **Stage 6 (BOSS)** | **마라탕 보스** | 보스 페이즈 + 버프 선택 |
-| Training | 트레이닝 더미 | 무한 리스폰 연습 모드 |
-
-> 총 **7개 씬**: 스테이지 1~6(보스 포함) + 트레이닝
-
-## 기술 스택
-
-| 항목 | 버전/기술 |
-|------|-----------|
-| 게임 엔진 | Godot Engine 4.6 |
-| 스크립트 | GDScript 2.0 |
-| ML 프레임워크 | Python 3.10 + TensorFlow 2.21 (Keras 3) |
-| 포즈 추정 | MediaPipe 1.0.1 Pose Landmarker |
-| 통신 | UDP (localhost) |
-| 테스트 | GUT (Godot Unit Test) |
-
-## 프로젝트 구조
-
-```
-body-hero/
-├── project.godot              # Godot 4.6 프로젝트
-├── games/boxing/
-│   ├── scenes/                # 스테이지 1~6(보스) + training (7개)
-│   │   ├── stage_1.tscn       #   햄버거
-│   │   ├── stage_2.tscn       #   콜라
-│   │   ├── stage_3.tscn       #   감자튀김
-│   │   ├── stage_4.tscn       #   피자
-│   │   ├── stage_5.tscn       #   치킨
-│   │   ├── stage_6.tscn       #   마라탕 보스
-│   │   └── training.tscn      #   트레이닝 모드
-│   └── scripts/               # 게임 로직
-│       ├── enemy.gd           #   적 FSM (IDLE/ATTACK/EVADE/HIT/DEAD)
-│       ├── player.gd          #   플레이어 글러브 + 입력
-│       ├── stage.gd           #   스테이지 컨트롤러
-│       └── combat_director.gd #   전투 판정/콤보
-├── scripts/
-│   ├── game_state.gd          # 전역 상태 (AutoLoad)
-│   ├── game_state/            #   하위 모듈 13개
-│   │   ├── workout_tracker.gd
-│   │   ├── upgrade_system.gd
-│   │   ├── achievements.gd
-│   │   ├── shop.gd
-│   │   ├── boss_manager.gd
-│   │   └── ...
-│   └── ui/                    # UI 패널 10개
-│       ├── settings_panel.gd
-│       ├── shop_panel.gd
-│       └── ui_theme_helper.gd
-├── tools/                     # Python ML + UDP 브리지
-│   ├── train_pose_classifier_seq.py
-│   ├── udp_send_webcam_ml.py
-│   ├── pose_server.py
-│   ├── collect_pose_data.py
-│   └── *.keras                # 학습된 ML 모델
-├── tests/
-│   └── unit/
-│       ├── test_enemy_fsm.gd     # FSM 단위 테스트 (23개)
-│       └── test_game_state.gd    # GameState 테스트 (36개)
-├── assets/
-│   ├── textures/characters/   # 버거/콜라/프라이즈/피자/치킨/마라탕
-│   ├── audio/bgm/             # BGM
-│   └── audio/sfx/             # 효과음
-├── experiments/               # 졸업논문 4장 실험 스크립트·결과
-└── docs/
-    ├── images/actions/        # README 동작 사진
-    ├── experiments/           # ML 실험 기록
-    │   ├── 2026-05-18-ablation-controlled.md
-    │   ├── 2026-05-18-paper-design-decisions.md
-    │   └── ...
-    └── superpowers/           # 설계 문서 및 계획
+```mermaid
+flowchart LR
+    A["웹캠<br/>480×360 · 30 FPS"] --> B["MediaPipe Pose<br/>관절 33개"]
+    B --> C["어깨 중심 정규화<br/>4프레임 × 99"]
+    C --> D["Conv1D + GAP<br/>동작 7가지"]
+    D --> E["입력 확정<br/>평활화 · 확정 프레임 · 쿨다운"]
+    E -->|UDP| F["Godot 4.6<br/>60 FPS"]
 ```
 
-## 🛠️ 개발 환경 설정
+모델은 `Conv1D(64, k=3) → BatchNorm → GAP → Dense(7)`로 작습니다. 0.13초(4프레임)만 보고 판단해 반응이 빠르고, GPU 없이 게임과 함께 돌아갑니다.
+인식은 별도 Python 프로세스에서 하고 결과만 UDP로 보냅니다. 웹캠이 없어도 게임은 키보드로 동작합니다.
 
-소스 코드를 직접 빌드하거나 ML 모델을 학습하려면 아래 단계를 따르세요.
+## 어퍼컷 인식을 고친 과정
 
-### 프로젝트 클론 및 실행
+v1.0은 어퍼컷을 셋 중 하나꼴로만 맞혔습니다. 플레이 기록을 프레임 단위로 되돌려 보니, **어퍼컷을 올리는 도중 직선 펀치가 먼저 확정**되고 있었습니다. 같은 손의 연속 입력을 막는 규칙 때문에 뒤따라온 어퍼컷은 버려졌습니다.
+
+그래서 두 가지를 바꿨습니다. 같은 구조의 모델을 다시 학습했고, 직선 펀치를 확정하는 데 필요한 프레임을 2에서 3으로 늘렸습니다.
+
+| 같은 기록 재생 | 어퍼컷 정답 | 다른 공격이 먼저 나감 |
+|---|:---:|:---:|
+| v1.0 | 37.3% | 24.8% |
+| 확정 프레임만 변경 | 56.7% | 17.6% |
+| 모델만 변경 | 73.1% | 12.8% |
+| **둘 다 변경 (v1.1)** | **91.0%** | **4.0%** |
+
+대신 펀치 발동이 약 20 ms 늦어졌습니다. 더 빠른 반응을 원하면 설정에서 **균형** 프로필(2프레임)을 고르면 됩니다. 자세한 내용은 [`tools/MODEL_v1.1.md`](tools/MODEL_v1.1.md)에 있습니다.
+
+## 한계
+
+- 99.03%는 녹화 단위로 나눈 홀드아웃 결과입니다. 녹화 묶음을 통째로 빼고 평가한 5겹 교차검증에서는 **87~91%** 입니다.
+- 어퍼컷 수치는 **실험자 1명**의 플레이 기록을 재생한 결과입니다. 이 사람은 학습 데이터도 녹화했습니다.
+
+## 게임
+
+스테이지 6개와 훈련 모드가 있습니다. 불고기 햄버거, 콜라, 감자튀김, 피자, 치킨을 차례로 이기면 마라탕 보스가 나옵니다. 보스전에는 페이즈와 버프 선택이 있고, 상점 · 업그레이드 · 업적 · 운동 기록을 지원합니다.
+
+## 개발
 
 ```bash
 git clone https://github.com/wlgptjd333/body-hero.git
 ```
 
-Godot 4.6으로 `project.godot`을 열고 **F5**를 눌러 실행합니다.
+Godot 4.6에서 `project.godot`을 열고 `F5`로 실행합니다. 처음 실행할 때 Python 환경을 Releases에서 자동으로 받습니다.
 
-- 첫 실행 시 `tools/python_embed/`가 없으면 GitHub Releases에서 자동 다운로드 후 설치됩니다.
-- 인터넷이 없는 환경에서는 `tools/python_embed.zip`을 직접 `tools/` 폴더에 넣으면 오프라인 설치가 가능합니다.
+모델을 다시 학습하려면 `tools/`에서 녹화 → 학습 → 게임 연결 순서로 실행합니다.
 
-### ML 데이터 수집 → 학습 → 추론
+```bat
+python_embed\python.exe collect_pose_data.py
+python_embed\python.exe train_pose_classifier_seq.py
+python_embed\python.exe udp_send_webcam_ml.py
+```
+
+테스트는 [GUT](https://github.com/bitwes/Gut)로 돌립니다.
 
 ```bash
-cd tools
-python_embed\python.exe collect_pose_data.py          # 1) 데이터 수집
-python_embed\python.exe train_pose_classifier_seq.py  # 2) 모델 학습
-python_embed\python.exe udp_send_webcam_ml.py         # 3) 게임 연동 (웹캠 ML 브리지)
-```
-
-| 스크립트 | 용도 |
-|----------|------|
-| `collect_pose_data.py` | 웹캠으로 포즈 데이터 녹화·저장 |
-| `train_pose_classifier_seq.py` | 녹화 데이터로 4프레임 시퀀스 모델 학습 |
-| `udp_send_webcam_ml.py` | 학습된 모델 로드 → 실시간 추론 → UDP로 게임 전송 |
-| `pose_server.py` | (선택) HTTP 추론 서버. 로컬 추론이 기본이므로 직접 실행할 필요 없음 |
-
-> 개발자 참고: `tools/build_python_embed.bat`로 python_embed 환경을 처음부터 빌드할 수 있습니다.
-
-## 테스트
-
-GUT 테스트 프레임워크 (59개, Godot 4.6):
-
-```
-프로젝트 → Gut → Run all tests
-# 또는 CLI:
 godot --headless -s addons/gut/gut_cmdln.gd -d --path .
 ```
 
-## 라이선스
+```text
+games/boxing/   스테이지 · 적 FSM · 전투 판정
+scripts/        전역 상태(GameState)와 UI
+tools/          데이터 수집 · 학습 · 추론 · UDP 연결
+experiments/    모델 비교 실험과 실플레이 기록
+tests/          적 FSM · GameState 단위 테스트
+docs/           구조 · UDP 규격 · 설계 기록
+```
 
-MIT License © 2026 JiHyesung
+## 만든 사람
 
-> 이 프로젝트는 **협성대학교 컴퓨터공학과 졸업작품**으로 제작되었습니다.
+3인 팀 프로젝트입니다. 팀장 [지혜성](https://github.com/wlgptjd333)이 동작 인식 모델과 게임 대부분을 개발했습니다.
+
+[MIT](LICENSE) © 2026 JiHyesung

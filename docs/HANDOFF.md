@@ -9,7 +9,7 @@
 | 게임 | `project.godot`, `games/boxing/`, `scripts/` | Godot 4.6 + GDScript. 전역 상태는 `scripts/game_state.gd`와 `scripts/game_state/` 하위 모듈 |
 | 인식 모듈 | `tools/udp_send_webcam_ml.py` | 웹캠 → MediaPipe Pose → 4프레임 Conv1D+GAP → 후처리 → UDP. 게임이 `scripts/game_state/webcam_bridge_internal.gd`로 실행 |
 | 학습 | `tools/train_pose_classifier_seq.py`, `tools/collect_pose_data.py` | 데이터 `tools/pose_data.json`(1,105개 녹화본, 66,300프레임) |
-| 실험 | `experiments/` | 졸업논문 4장 실험 스크립트와 결과 ([README](../experiments/README.md)) |
+| 실험 | `experiments/` | 논문 4장 실험 스크립트와 결과 ([README](../experiments/README.md)) |
 | 문서 | `docs/` | UDP 형식, GameState 규칙, UI 규칙, 설계 문서 |
 
 ## 실행 환경
@@ -31,7 +31,7 @@
 - **같은 손 재무장 규칙:** 펀치 직후 같은 손 어퍼컷이 버려질 수 있습니다. v1.1에서 직선 펀치 확정을 3프레임으로 늘린 이유입니다.
 - **손 대응:** 화면은 좌우 반전(cv2.flip)되어 있습니다. 사용자의 왼손 공격은 랜드마크 16, 오른손 공격은 15가 움직입니다.
 
-## 측정값 (졸업논문 기준, 인용 가능)
+## 측정값 (논문 기준, 인용 가능)
 
 - **녹화 단위 홀드아웃 20%:** 정확도 99.03%, Macro F1 99.07%
 - **처음 보는 녹화 묶음(5겹 교차검증):** 87~91%
