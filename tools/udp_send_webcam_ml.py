@@ -52,6 +52,8 @@ from cv_capture import open_cv_video_capture
 # ADR-0002: seq_len=4 (Conv1D+GAP)
 MODEL_SEQ_PATH = os.path.join(SCRIPT_DIR, "pose_classifier_seq_len4.keras")
 SEQ_LEN = 4
+# instant 프로필: 동작 도중 프레임까지 학습한 numpy 모델. 같은 프레임에서 바로 판정한다.
+MODEL_INSTANT_PATH = os.path.join(SCRIPT_DIR, "pose_classifier_instant.npz")
 MODEL_SINGLE_PATH = os.path.join(SCRIPT_DIR, "pose_classifier.keras")
 CLASS_NAMES = list(POSE_CLASS_NAMES)
 # ML·UDP 라벨 = POSE_CLASS_NAMES (punch_l/r …)
@@ -94,7 +96,7 @@ _skip_guard_single: bool = False
 _punch_confidence_override: Optional[float] = None
 
 # 속도/정확도 프리셋 (런타임에서 상수들을 덮어씀)
-SPEED_PROFILES = ("precise", "balanced", "rapid", "max_speed")
+SPEED_PROFILES = ("precise", "balanced", "rapid", "max_speed", "instant")
 
 class RemappedLandmark:
     __slots__ = ("x", "y", "z", "visibility")
@@ -131,6 +133,8 @@ _tf = None
 _model_seq = None
 _model_single = None
 _use_local_inference = False
+# True면 예측을 스레드로 넘기지 않고 메인 루프에서 바로 계산한다(1프레임 지연 제거). numpy 모델일 때만 켠다.
+_sync_predict = False
 
 # EMA logit smoothing state (α=0.7)
 _ema_logits = None
@@ -192,10 +196,18 @@ def _load_local_models():
 
 def _tf_load_worker_phased(seq_model_ready: threading.Event, load_errors: list) -> None:
     """백그라운드: 시퀀스 모델만 먼저 끝내고 이벤트로 알림 → 가드용 단일 모델은 그 뒤에 로드(게임 시작 대기 시간 단축)."""
-    global _tf, _model_seq, _model_single, _use_local_inference, SEQ_LEN
+    global _tf, _model_seq, _model_single, _use_local_inference, _sync_predict, SEQ_LEN
     try:
         if _np is None:
             load_errors.append(RuntimeError("numpy가 없습니다."))
+            return
+        if MODEL_SEQ_PATH.lower().endswith(".npz"):
+            from pose_instant_model import InstantModel
+
+            _model_seq = InstantModel(MODEL_SEQ_PATH)
+            SEQ_LEN = _model_seq.seq_len
+            _sync_predict = True
+            _use_local_inference = True
             return
         if not os.path.isfile(MODEL_SEQ_PATH):
             return
@@ -379,8 +391,12 @@ def _predict_worker(sequence):
 
 
 def start_predict_async(sequence):
-    """시퀀스를 백그라운드에서 예측하도록 요청. 이미 예측 중이면 무시."""
+    """시퀀스를 백그라운드에서 예측하도록 요청. 이미 예측 중이면 무시. numpy 모델이면 바로 계산한다."""
     global _predict_busy
+    if _sync_predict:
+        if sequence and len(sequence) == SEQ_LEN:
+            _predict_worker(sequence)
+        return
     with _pred_lock:
         if _predict_busy or not sequence or len(sequence) != SEQ_LEN:
             return
@@ -530,7 +546,7 @@ def main():
         "--profile",
         choices=list(SPEED_PROFILES),
         default="balanced",
-        help="프로필: precise(정확도최우선) | balanced(기본) | classic(초기버전느낌) | rapid(빠른연타) | max_speed(최대속도), 기본 balanced",
+        help="프로필: precise(정확도최우선) | balanced(기본) | rapid(빠른연타) | max_speed(최대속도) | instant(동작 도중 판정, 약 100ms), 기본 balanced",
     )
     parser.add_argument(
         "--react",
@@ -627,6 +643,8 @@ def main():
 
     if args.seq_model:
         MODEL_SEQ_PATH = args.seq_model
+    elif args.profile == "instant":
+        MODEL_SEQ_PATH = MODEL_INSTANT_PATH
 
     if args.profile == "precise":
         # v1.1: 직선 펀치 확정 2→3프레임. 어퍼컷을 올리는 도중 팔이 펀치처럼 보이는 구간에서 펀치가 먼저 확정되는 것을 줄인다.
@@ -677,6 +695,19 @@ def main():
         PUNCH_CONFIDENCE_THRESHOLD = 0.55
         UPPER_MOTION_MEAN_ABS_MIN = 0.0005
         UPPER_L_MOTION_RELAX = 0.40
+    elif args.profile == "instant":
+        # 확정 1프레임이지만 임계값이 높다. 동작 도중을 학습한 모델 전용 값이라 다른 모델에 쓰면 정확도가 떨어진다.
+        PUNCH_CONFIRM_FRAMES = 1
+        OTHER_PUNCH_CONFIRM_FRAMES = 1
+        UPPER_PUNCH_CONFIRM_FRAMES = 1
+        SQUAT_CONFIRM_FRAMES = 3
+        COOLDOWN_SEC = 0.12
+        MIN_GAP_BETWEEN_ANY_PUNCH_SEC = 0.10
+        CONFIDENCE_THRESHOLD = 0.95
+        UPPER_CONFIDENCE_THRESHOLD = 0.93
+        PUNCH_CONFIDENCE_THRESHOLD = 0.93
+        UPPER_MOTION_MEAN_ABS_MIN = 0.0020
+        UPPER_L_MOTION_RELAX = 0.65
 
     if args.react is not None:
         r = max(0.0, min(1.0, float(args.react)))
