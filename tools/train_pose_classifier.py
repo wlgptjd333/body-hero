@@ -1,6 +1,6 @@
 """
 포즈 분류 모델 학습: pose_data.json(정규화된 랜드마크) → Dense 네트워크 → none, guard, punch_l, punch_r, upper_l, upper_r.
-졸업작품용: 클래스 불균형 보정(class_weight), EarlyStopping, 회전/스케일/좌우반전 증강으로 다양한 사람·각도·거리 견고성 확보.
+클래스 불균형 보정(class_weight), EarlyStopping, 회전/스케일/좌우반전 증강으로 다양한 사람·각도·거리 견고성 확보.
 
 좌우반전(flip-augment): 라벨만 L↔R 바꿔 추가. 반대편 정확도 떨어뜨리지 않음.
 반대편 유지하면서 약한 쪽만 보강: --extra-augment-weak punch_r,upper_l (해당 클래스만 노이즈·회전 추가 증강, 가중치 변경 없음).
@@ -403,7 +403,7 @@ def main():
         verbose=1,
     )
 
-    # 학습 곡선 저장 (졸업작품 보고서/발표용)
+    # 학습 곡선 저장
     hist = {k: [float(x) for x in v] for k, v in history.history.items()}
     history_path = os.path.join(SCRIPT_DIR, "training_history.json")
     with open(history_path, "w", encoding="utf-8") as f:
