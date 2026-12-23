@@ -17,12 +17,23 @@
 
 ## 동작
 
-| | |
-|:---:|:---:|
-| <img src="docs/images/actions/none.jpg" width="380"><br>**대기 (None)** | <img src="docs/images/actions/guard.jpg" width="380"><br>**가드 (Guard)** · 받는 데미지 감소 |
-| <img src="docs/images/actions/punch_l.jpg" width="380"><br>**왼손 펀치 (Punch L)** · 보통 데미지 | <img src="docs/images/actions/punch_r.jpg" width="380"><br>**오른손 펀치 (Punch R)** · 보통 데미지 |
-| <img src="docs/images/actions/upper_l.jpg" width="380"><br>**왼손 어퍼컷 (Upper L)** · 강한 데미지 | <img src="docs/images/actions/upper_r.jpg" width="380"><br>**오른손 어퍼컷 (Upper R)** · 강한 데미지 |
-| <img src="docs/images/actions/squat.jpg" width="380"><br>**스쿼트 (Squat)** · 체력 회복 | |
+<table>
+<tr>
+<td align="center"><img src="docs/images/actions/none.jpg" width="380" alt="대기 (None)"/><br/><b>대기 (None)</b></td>
+<td align="center"><img src="docs/images/actions/guard.jpg" width="380" alt="가드 (Guard)"/><br/><b>가드 (Guard)</b> · 받는 데미지 감소</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/actions/punch_l.jpg" width="380" alt="왼손 펀치 (Punch L)"/><br/><b>왼손 펀치 (Punch L)</b> · 보통 데미지</td>
+<td align="center"><img src="docs/images/actions/punch_r.jpg" width="380" alt="오른손 펀치 (Punch R)"/><br/><b>오른손 펀치 (Punch R)</b> · 보통 데미지</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/actions/upper_l.jpg" width="380" alt="왼손 어퍼컷 (Upper L)"/><br/><b>왼손 어퍼컷 (Upper L)</b> · 강한 데미지</td>
+<td align="center"><img src="docs/images/actions/upper_r.jpg" width="380" alt="오른손 어퍼컷 (Upper R)"/><br/><b>오른손 어퍼컷 (Upper R)</b> · 강한 데미지</td>
+</tr>
+<tr>
+<td align="center" colspan="2"><img src="docs/images/actions/squat.jpg" width="380" alt="스쿼트 (Squat)"/><br/><b>스쿼트 (Squat)</b> · 체력 회복</td>
+</tr>
+</table>
 
 어퍼컷은 팔꿈치를 직각에 가깝게 유지한 채 아래에서 위로 올리면 더 잘 인식됩니다.
 
