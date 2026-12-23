@@ -1,4 +1,4 @@
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/pose-replay-still.svg"/><img src="docs/images/pose-replay.svg" width="100%" alt="Body Hero. 웹캠 하나로 하는 2D 복싱 게임. 실제 플레이 기록에서 관절 좌표와 모델이 낸 동작 확률을 재생하는 그림"/></picture>
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/pose-replay-still-dark.svg"/><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/pose-replay-still-light.svg"/><source media="(prefers-color-scheme: dark)" srcset="docs/images/pose-replay-dark.svg"/><img src="docs/images/pose-replay-light.svg" width="100%" alt="Body Hero. 웹캠 하나로 하는 2D 복싱 게임. 실제 플레이 기록에서 관절 좌표와 모델이 낸 동작 확률을 재생하는 그림"/></picture>
 
 [![release](https://img.shields.io/github/v/release/wlgptjd333/body-hero?style=flat-square&color=555&label=release)](https://github.com/wlgptjd333/body-hero/releases/latest)
 ![platform](https://img.shields.io/badge/Windows-10%20%7C%2011-555?style=flat-square)
