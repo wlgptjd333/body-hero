@@ -142,6 +142,7 @@ python test_pose_live.py --camera-index 0 --camera-backend dshow
 | `balanced` | 기본, 적당한 균형 |
 | `rapid` | 빠른 연타, 약간 오탐지 감수 |
 | `max_speed` | 최대 속도, 오탐지 가장 쉬움 |
+| `instant` | 동작 도중 판정(중앙값 약 100 ms), 전용 모델 사용. 실제 웹캠 검증 전 |
 
 ### 디버그 출력
 

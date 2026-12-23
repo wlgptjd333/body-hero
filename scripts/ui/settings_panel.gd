@@ -21,6 +21,7 @@ const ML_PROFILE_UI_LABELS: Array[String] = [
 	"균형 (balanced)",
 	"신속 (rapid)",
 	"최고 속도 (max_speed)",
+	"즉시 (instant)",
 ]
 
 const KEY_ACTIONS := [

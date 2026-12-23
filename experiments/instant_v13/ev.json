@@ -1,0 +1,1 @@
+{"gap4":{},"flat4":{"arch":"flat"},"lstm3":{"arch":"lstm","L":3},"lstm4":{"arch":"lstm"},"gru4":{"arch":"gru"},"flat3":{"arch":"flat","L":3},"flat2_4":{"arch":"flat2"},"flat6":{"arch":"flat","L":6},"nohold_flat4":{"arch":"flat","real":1.0}}
