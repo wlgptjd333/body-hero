@@ -1,0 +1,112 @@
+{
+ "v1.1 pc3": {
+  "front_first": "310/317",
+  "front_hit": "312/317",
+  "upper_hit": "149/159",
+  "obl_first": "73/80",
+  "obl_hit": "74/80",
+  "jab": "120/120",
+  "idleFA": 13,
+  "restFA": 26,
+  "lat_ms": 220
+ },
+ "new s0 pc3": {
+  "front_first": "314/317",
+  "front_hit": "315/317",
+  "upper_hit": "156/159",
+  "obl_first": "79/80",
+  "obl_hit": "79/80",
+  "jab": "120/120",
+  "idleFA": 0,
+  "restFA": 13,
+  "lat_ms": 244
+ },
+ "new s1 pc3": {
+  "front_first": "315/317",
+  "front_hit": "316/317",
+  "upper_hit": "154/159",
+  "obl_first": "77/80",
+  "obl_hit": "77/80",
+  "jab": "120/120",
+  "idleFA": 0,
+  "restFA": 16,
+  "lat_ms": 256
+ },
+ "new s2 pc3": {
+  "front_first": "309/317",
+  "front_hit": "310/317",
+  "upper_hit": "152/159",
+  "obl_first": "80/80",
+  "obl_hit": "80/80",
+  "jab": "120/120",
+  "idleFA": 1,
+  "restFA": 13,
+  "lat_ms": 250
+ },
+ "new s3 pc3": {
+  "front_first": "313/317",
+  "front_hit": "314/317",
+  "upper_hit": "155/159",
+  "obl_first": "79/80",
+  "obl_hit": "79/80",
+  "jab": "120/120",
+  "idleFA": 0,
+  "restFA": 13,
+  "lat_ms": 247
+ },
+ "v1.1 pc2": {
+  "front_first": "296/317",
+  "front_hit": "298/317",
+  "upper_hit": "132/159",
+  "obl_first": "70/80",
+  "obl_hit": "71/80",
+  "jab": "120/120",
+  "idleFA": 13,
+  "restFA": 27,
+  "lat_ms": 203
+ },
+ "new s0 pc2": {
+  "front_first": "302/317",
+  "front_hit": "303/317",
+  "upper_hit": "140/159",
+  "obl_first": "75/80",
+  "obl_hit": "75/80",
+  "jab": "120/120",
+  "idleFA": 0,
+  "restFA": 11,
+  "lat_ms": 235
+ },
+ "new s1 pc2": {
+  "front_first": "302/317",
+  "front_hit": "304/317",
+  "upper_hit": "140/159",
+  "obl_first": "75/80",
+  "obl_hit": "75/80",
+  "jab": "120/120",
+  "idleFA": 0,
+  "restFA": 15,
+  "lat_ms": 243
+ },
+ "new s2 pc2": {
+  "front_first": "290/317",
+  "front_hit": "291/317",
+  "upper_hit": "127/159",
+  "obl_first": "73/80",
+  "obl_hit": "74/80",
+  "jab": "120/120",
+  "idleFA": 1,
+  "restFA": 11,
+  "lat_ms": 232
+ },
+ "new s3 pc2": {
+  "front_first": "306/317",
+  "front_hit": "307/317",
+  "upper_hit": "147/159",
+  "obl_first": "78/80",
+  "obl_hit": "78/80",
+  "jab": "120/120",
+  "idleFA": 0,
+  "restFA": 10,
+  "lat_ms": 233
+ }
+}
