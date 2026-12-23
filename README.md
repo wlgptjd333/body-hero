@@ -39,7 +39,7 @@
 
 ## 시작하기
 
-1. [Releases](https://github.com/wlgptjd333/body-hero/releases/latest)에서 `BodyHero-v1.1.0.zip`을 받아 압축을 풉니다.
+1. [Releases](https://github.com/wlgptjd333/body-hero/releases/latest)에서 `BodyHero-v1.1.0.zip`(약 740 MB)을 받아 압축을 풉니다.
 2. `Body Hero.exe`를 실행합니다. 설치는 필요 없습니다. Windows Defender가 막으면 **추가 정보 → 실행**을 누릅니다.
 3. **설정 → 웹캠**에서 카메라를 고르고 **적용**을 누릅니다. 스테이지에 들어가면 인식이 자동으로 켜집니다.
 
@@ -148,6 +148,10 @@ flowchart LR
 | 다른 공격이 먼저 나간 비율 | 24.8% | **4.0%** |
 
 설정을 정한 뒤 새로 기록한 플레이에서는 73.5% → 88.2%였습니다. 모두 실험자 1명의 기록입니다. 자세한 분석은 [`tools/MODEL_v1.1.md`](tools/MODEL_v1.1.md), 실험 스크립트와 원본 결과는 [`experiments/`](experiments/)에 있습니다.
+
+### 알려진 약점
+
+비스듬히 서서 하는 오른손 어퍼컷은 펀치로 먼저 인식될 때가 있습니다. 실험자 1명의 플레이에서 정면은 12번 모두 맞았지만, 비스듬한 자세는 5번 중 2번만 첫 판정이 맞았습니다. 확인한 내용과 개선 계획은 [#1](https://github.com/wlgptjd333/body-hero/issues/1)에 정리했습니다.
 
 ## 개발 환경
 
