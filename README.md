@@ -1,11 +1,11 @@
-<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/pose-replay-still-dark.svg"/><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/pose-replay-still-light.svg"/><source media="(prefers-color-scheme: dark)" srcset="docs/images/pose-replay-dark.svg"/><img src="docs/images/pose-replay-light.svg" width="100%" alt="Body Hero. 웹캠 하나로 하는 2D 복싱 게임. 실제 플레이 기록에서 관절 좌표와 모델이 낸 동작 확률을 재생하는 그림"/></picture>
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/pose-replay-still-dark.webp"/><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/pose-replay-still-light.webp"/><source media="(prefers-color-scheme: dark)" srcset="docs/images/pose-replay-dark.webp"/><img src="docs/images/pose-replay-light.webp" width="100%" alt="Body Hero. 웹캠 하나로 하는 2D 복싱 게임. 실제 플레이 기록으로 움직이는 버거집 직원 캐릭터와, 같은 순간 모델이 낸 동작 확률 그래프"/></picture>
 
 [![release](https://img.shields.io/github/v/release/wlgptjd333/body-hero?style=flat-square&color=555&label=release)](https://github.com/wlgptjd333/body-hero/releases/latest)
 ![platform](https://img.shields.io/badge/Windows-10%20%7C%2011-555?style=flat-square)
 ![engine](https://img.shields.io/badge/Godot-4.6-478cbf?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-555?style=flat-square)
 
-전용 컨트롤러도 VR 장비도 필요 없습니다. 노트북 웹캠 앞에서 펀치, 어퍼컷, 가드, 스쿼트를 하면 게임 속 글러브가 그대로 움직입니다.
+게임패드도 VR 장비도 필요 없습니다. 노트북 웹캠 앞에서 펀치, 어퍼컷, 가드, 스쿼트를 하면 게임 속 글러브가 그대로 움직입니다.
 
 **[게임 받기](https://github.com/wlgptjd333/body-hero/releases/latest)** · [인식 파이프라인](#인식-파이프라인) · [성능](#성능) · [개발 환경](#개발-환경)
 
@@ -13,7 +13,7 @@
 |:---:|:---:|:---:|:---:|
 | 정확도 (녹화 단위 홀드아웃) | 처음 보는 녹화 묶음 (5겹) | 프레임당 처리 시간 | 모델 파라미터 |
 
-<sub>3인 팀 프로젝트 · 팀장 지혜성: 동작 인식 모델과 게임 대부분 개발. 위 그림은 실제 플레이에서 저장한 관절 좌표와 게임 모델의 출력입니다 (동작 5개 발췌, 흔들림 보정).</sub>
+<sub>3인 팀 프로젝트 · 팀장 지혜성: 동작 인식 모델과 게임 대부분 개발. 위 그림의 캐릭터는 실제 플레이에서 저장한 관절 좌표로 움직이고, 그래프는 같은 순간 게임 모델이 낸 확률입니다 (동작 6개 발췌, 자세와 흔들림 보정).</sub>
 
 ## 동작
 
