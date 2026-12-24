@@ -18,5 +18,3 @@ POSE_CLASS_NAMES: Final[List[str]] = [
     "upper_r",
     "squat",
 ]
-
-GUARD_INDEX: Final[int] = 1  # pose_classifier.keras 단일 모델과 동일

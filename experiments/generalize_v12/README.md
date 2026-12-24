@@ -3,7 +3,7 @@
 [이슈 #1](https://github.com/wlgptjd333/body-hero/issues/1)의 계획에 따라 "가설 → 학습 → 평가 → 채택/기각"을 5라운드 반복한 기록입니다.
 모델 구조(Conv1D 64 → BN → GAP → Dense 7, 파라미터 19,783개), 입력 형식, UDP 프로토콜은 바꾸지 않았고 **학습 방법만** 바꿨습니다.
 
-**게임 모델(`tools/pose_classifier_seq_len4.keras`)은 아직 교체하지 않았습니다.** 새 플레이 회차로 하는 마지막 확인이 남아 있습니다.
+**이 후보는 게임에 넣지 않았습니다.** 지금 게임 모델은 `../instant_v13/`입니다. 아래는 당시 기록이고, 비교한 v1.1 모델은 `../v11_model/`에 있습니다.
 
 ## 결과
 
@@ -65,7 +65,7 @@
 | 정면 정답률·대기 오발동이 나빠지지 않음 | 합계는 나아짐. 정면 오른손 어퍼컷 첫 판정만 1회 줄어듦 |
 | 새로 녹화한 플레이 회차로 마지막 확인 | **남음** |
 
-후보로 직접 해 보기 (Windows, `tools/`에서):
+후보로 직접 해 보기 (v1.1.0 태그의 `tools/`에서):
 
 ```bash
 python_embed\python.exe udp_send_webcam_ml.py --profile precise --seq-model ..\experiments\generalize_v12\pose_classifier_seq_len4_v12_candidate.keras
@@ -79,7 +79,7 @@ python_embed\python.exe udp_send_webcam_ml.py --profile precise --seq-model ..\e
 
 ## 다시 실행하기
 
-`git lfs pull`로 `tools/pose_data.json`을 받은 뒤 실행합니다(`numpy jax h5py`, 내보낼 때만 `tensorflow==2.21 keras==3.12`). 워커를 CPU 코어에 고정하는 기능을 써서 `run_cv.py`와 `train_final.py`는 Linux 4코어 이상이 필요합니다.
+`git lfs pull`로 `training/pose_data.json`을 받은 뒤 실행합니다(`numpy jax h5py`, 내보낼 때만 `tensorflow==2.21 keras==3.12`). 워커를 CPU 코어에 고정하는 기능을 써서 `run_cv.py`와 `train_final.py`는 Linux 4코어 이상이 필요합니다.
 
 ```bash
 python prepare.py

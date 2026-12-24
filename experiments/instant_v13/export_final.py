@@ -1,4 +1,4 @@
-"""전체 자료로 학습해 tools/pose_classifier_instant.npz를 만든다. python export_final.py [변형:시드 ...]"""
+"""전체 자료로 학습해 tools/pose_model.npz를 만든다. python export_final.py [변형:시드 ...]"""
 import os,sys,json,numpy as np
 H=os.path.dirname(os.path.abspath(__file__))
 def pack(ms,path):
@@ -13,4 +13,4 @@ def job(a):
     import early as E; n,s=a.split(':'); return E.train(E.ALL,json.load(open(os.path.join(H,'ev.json')))[n],int(s))
 if __name__=='__main__':
     import multiprocessing as mp; from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(4,mp_context=mp.get_context('spawn')) as ex: pack(list(ex.map(job,sys.argv[1:])),os.path.join(H,'..','..','tools','pose_classifier_instant.npz'))
+    with ProcessPoolExecutor(4,mp_context=mp.get_context('spawn')) as ex: pack(list(ex.map(job,sys.argv[1:])),os.path.join(H,'..','..','tools','pose_model.npz'))

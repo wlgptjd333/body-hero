@@ -1,7 +1,0 @@
-# ML pose classifier (collect / train / udp_send_webcam_ml / pose_server)
-mediapipe>=0.10.30,<0.11
-opencv-python>=4.9,<5
-numpy>=1.26,<2.3
-scikit-learn>=1.4,<2
-tensorflow>=2.15,<2.22
-flask>=3,<4
