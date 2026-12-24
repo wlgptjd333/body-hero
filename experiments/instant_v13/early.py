@@ -74,10 +74,23 @@ def fw(p,st,x,arch,key=None):
             zx,rx,cx=jnp.split(h[:,t]@p['Wx']+p['bh'],3,1); zh,rh,_=jnp.split(a@p['Wh'],3,1); z=jax.nn.sigmoid(zx+zh); r=jax.nn.sigmoid(rx+rh); a=z*a+(1-z)*jnp.tanh(cx+(r*a)@p['Wh'][:,128:])
         h=a
     return dr(h,k2,.3)@p['W']+p['B'],st
-CF0=dict(arch='gap',L=4,steps=3000,B=256,real=.5,zw=.3,noise=.03,yaw=20.,pitch=10.,roll=8.,leg=.8,face=.6,lr=.002,nw=1.,stretch=1.6)
+ARM=[[12,14,16,18,20,22],[11,13,15,17,19,21]]
+def synth(rng,n,sid,L_):
+    """멈춘 자세 녹화로 '쉬는 자세 -> 뻗는 중 -> 다 뻗음' 구간을 만든다. 라벨 -1은 애매해서 쓰지 않는 프레임."""
+    y0=T.Y[sid]; at=[sid[y0==k] for k in range(2,6)]; k=rng.integers(0,4,n); r=np.array([at[q][rng.integers(len(at[q]))] for q in k]); no,gu=sid[y0==0],sid[y0==1]
+    g=rng.random(n)<.25; b=np.where(g,gu[rng.integers(len(gu),size=n)],no[rng.integers(len(no),size=n)]); f=np.arange(L_)
+    A=T.X[r[:,None],rng.integers(0,61-L_,n)[:,None]+f]; Q=T.X[b[:,None],rng.integers(0,61-L_,n)[:,None]+f]; S0=A.copy()
+    for side in(0,1):
+        m=np.where(k%2==side)[0]; a=ARM[side]; S0[np.ix_(m,f,a)]=A[np.ix_(m,f,a[:1])]+Q[np.ix_(m,f,a)]-Q[np.ix_(m,f,a[:1])]
+    S0=np.where((rng.random(n)<.5)[:,None,None,None],Q,S0); D=rng.uniform(3,9,n); e=rng.uniform(-3,D+5); back=rng.random(n)<.25
+    u=np.clip((e[:,None]-(L_-1-f))/D[:,None],0,1); p=u**3*(10-15*u+6*u*u); p=np.where(back[:,None],1-p,p)
+    j=np.where(k%2==0,16,15); i=np.arange(n); d=np.hypot(*(A[i,-1,j,:2]-S0[i,-1,j,:2]).T); on=np.minimum(.5,.3/np.maximum(d,1e-3)); q=p[:,-1]
+    lo=np.where(back,.35,on*.5); hi=np.where(back,.7,on); y=np.where(q>=hi,k+2,np.where(q<=lo,g.astype(int),-1)); p=p[...,None,None].astype(np.float32)
+    return S0*(1-p)+A*p,y
+CF0=dict(syn=0.,zs=0.,arch='gap',L=4,steps=3000,B=256,real=.5,zw=.3,noise=.03,yaw=20.,pitch=10.,roll=8.,leg=.8,face=.6,lr=.002,nw=1.,stretch=1.6)
 def train(names,c,seed,sid=None):
     sid=np.arange(1105) if sid is None else np.array(sid)
-    c={**CF0,**c}; L_=c['L']; rng=np.random.default_rng(seed); key=jax.random.PRNGKey(seed); ac={**T.BASE,**{k:c[k] for k in('noise','yaw','pitch','roll','leg','face')},'legfix':True}
+    c={**CF0,**c}; L_=c['L']; rng=np.random.default_rng(seed); key=jax.random.PRNGKey(seed); ac={**T.BASE,**{k:c[k] for k in('noise','yaw','pitch','roll','leg','face','zs')},'legfix':True}
     Ds,ys,ws,lo=[],[],[],[];o=0
     for n in names:
         D,ta,seg,y,w=lab(n); st=np.maximum.accumulate(np.where(np.r_[True,seg[1:]!=seg[:-1]],np.arange(len(seg)),0)); Ds.append(D);ys.append(y);ws.append(w);lo.append(st+o);o+=len(D)
@@ -86,20 +99,22 @@ def train(names,c,seed,sid=None):
         y=np.concatenate(ys);w=np.concatenate(ws);lo=np.concatenate(lo); ok=np.where((w>0)&(np.arange(len(w))-lo>=L_-1))[0]
         cls=[ok[y[ok]==k] for k in range(7)]; pr=np.array([.4,.06,.12,.12,.12,.12,.06])*np.array([len(k)>0 for k in cls]);pr/=pr.sum()
     key,k=jax.random.split(key); p,st=ini(k,c['arch'],L_); opt=(jax.tree.map(jnp.zeros_like,p),)*2; tot=c['steps']
-    def loss(p,st,x,yy,k):
-        z,st=fw(p,st,x,c['arch'],k); l=-jax.nn.log_softmax(z)[jnp.arange(len(yy)),yy]; w=jnp.where(yy==0,c['nw'],1.); return (l*w).sum()/w.sum(),st
+    def loss(p,st,x,yy,k,ok):
+        z,st=fw(p,st,x,c['arch'],k); l=-jax.nn.log_softmax(z)[jnp.arange(len(yy)),yy]; w=jnp.where(yy==0,c['nw'],1.)*ok; return (l*w).sum()/w.sum(),st
     @jax.jit
     def step(p,st,mu,nu,t,x,yy,k):
-        a,b,d=jax.random.split(k,3); x=T.aug(x,yy,a,ac); fx,fy=T.flip(x,yy,False); m=jax.random.bernoulli(b,.5,yy.shape); x=jnp.where(m[:,None,None,None],fx,x)*jnp.array([1,1,c['zw']]);yy=jnp.where(m,fy,yy)
-        (l,st),g=jax.value_and_grad(loss,has_aux=True)(p,st,x.reshape(x.shape[0],L_,99),yy,d); t=t+1; lr=c['lr']*jnp.minimum(1,t/300)*.5*(1+jnp.cos(jnp.pi*t/tot))
+        ok=1.*(yy>=0); yy=jnp.maximum(yy,0); a,b,d=jax.random.split(k,3); x=T.aug(x,yy,a,ac); fx,fy=T.flip(x,yy,False); m=jax.random.bernoulli(b,.5,yy.shape); x=jnp.where(m[:,None,None,None],fx,x)*jnp.array([1,1,c['zw']]);yy=jnp.where(m,fy,yy)
+        (l,st),g=jax.value_and_grad(loss,has_aux=True)(p,st,x.reshape(x.shape[0],L_,99),yy,d,ok); t=t+1; lr=c['lr']*jnp.minimum(1,t/300)*.5*(1+jnp.cos(jnp.pi*t/tot))
         mu=jax.tree.map(lambda m,g:.9*m+.1*g,mu,g);nu=jax.tree.map(lambda v,g:.999*v+.001*g*g,nu,g);s=jnp.sqrt(1-.999**t)/(1-.9**t)
         return jax.tree.map(lambda p,m,v:p-lr*s*m/(jnp.sqrt(v)+1e-7),p,mu,nu),st,mu,nu,t,l
-    mu,nu=opt;t=jnp.array(0.);nr=int(c['B']*c['real']) if Ds else 0; ns=c['B']-nr
+    mu,nu=opt;t=jnp.array(0.);nr=int(c['B']*c['real']) if Ds else 0; ny=int(c['B']*c['syn']); ns=c['B']-nr-ny
     for i in range(tot):
         r=sid[rng.integers(0,len(sid),ns)];tt=rng.integers(L_-1,60,ns); xb=T.X[r[:,None],tt[:,None]-np.arange(L_)[::-1]];yb=T.Y[r]
         if nr:
             e=np.array([cls[k][rng.integers(len(cls[k]))] for k in rng.choice(7,nr,p=pr)]); s=np.exp(rng.uniform(-np.log(c['stretch']),np.log(c['stretch']),nr)); f=np.maximum(e[:,None]-np.arange(L_)[::-1]*s[:,None],lo[e][:,None]); a=np.floor(f).astype(int);u=(f-a)[...,None,None].astype(np.float32); b=np.minimum(a+1,e[:,None])
             xb=np.concatenate([xb,D[a]*(1-u)+D[b]*u]);yb=np.concatenate([yb,y[e]])
+        if ny:
+            a,b=synth(rng,ny,sid,L_); xb=np.concatenate([xb,a]);yb=np.concatenate([yb,b])
         key,k=jax.random.split(key);p,st,mu,nu,t,l=step(p,st,mu,nu,t,jnp.asarray(xb),jnp.asarray(yb),k)
     return jax.tree.map(np.asarray,p),tuple(np.asarray(s) for s in st),c
 def fn(m):
