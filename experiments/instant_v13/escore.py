@@ -4,9 +4,9 @@ import early as E
 from early import S,CF,L,sess
 def frames(n): return [(r['t'],r['k'],r.get('d')) for r in sess(n)[0] if r['k'] in 'ac']
 _f={}
-def one(n,p,th,pc,uc,lag):
+def one(n,p,th,pc,uc,lag,ut=None):
     if n not in _f: _f[n]=frames(n)
-    S.PUNCH_T,S.UPPER_T,S.UPPER_CONFIRM=th,th,uc
+    S.PUNCH_T,S.UPPER_T,S.UPPER_CONFIRM=th,ut or th,uc
     recs,blocks,cues,on,sp=sess(n); return CF.per_metrics(S.run(_f[n],p,opts=dict(punch_confirm=pc,lag=lag)),blocks,cues,on,sp)
 def summ(ms):  # ms: list of (session, metrics)
     h=np.zeros(3,int);lat=[];jab=[];idle=rest=0
@@ -19,8 +19,16 @@ def summ(ms):  # ms: list of (session, metrics)
     a=np.array(lat+jab);return dict(hit=100*h[0]/h[1],wf=h[2],idle=idle,rest=rest,med=np.median(a),p90=np.percentile(a,90),jab=np.median(jab),le100=100*np.mean(a<=105))
 def line(t,r): print(f"{t:34s} hit {r['hit']:.1f}% wrongfirst {r['wf']:3d} idleFA {r['idle']:3d} restFA {r['rest']:3d} | med {r['med']:.0f} p90 {r['p90']:.0f} jab {r['jab']:.0f} ms, <=100ms {r['le100']:.0f}%",flush=True)
 def load(name,s=0): return {n:pickle.load(open(f'early/{name}_{i}_s{s}.pkl','rb'))[1] for i,n in enumerate(E.ALL)}
-if __name__=='__main__':
-    for name in sys.argv[1:]:
-        P=load(name)
-        for pc,th in((1,.8),(1,.9),(1,.97),(2,.6),(2,.8),(2,.9),(3,.8)):
-            line(f'{name} c{pc} th{th} sync',summ([(n,one(n,P[n],th,pc,pc if pc<3 else 2,0)) for n in E.ALL]))
+FINAL=('ug2:0','ug2:1','uf2:0','uf2:1'); PT,UT=.90,.93   # 게임에 넣은 묶음과 기준값 (펀치, 어퍼컷)
+def ens(ms):
+    """'이름:시드' 목록의 확률 평균"""
+    Ps=[load(m.split(':')[0],int(m.split(':')[1])) for m in ms]
+    return {n:{i:np.mean([P[n][i] for P in Ps],0) for i in Ps[0][n] if all(i in P[n] for P in Ps)} for n in E.ALL}
+def job(a):
+    ms,pt,ut=a; P=ens(ms); return [(n,one(n,P[n],pt,1,1,0,ut)) for n in E.ALL]
+if __name__=='__main__':   # python escore.py [이름:시드+이름:시드 ...]
+    from concurrent.futures import ProcessPoolExecutor
+    A=[x.split('+') for x in sys.argv[1:]] or [['flat2_4:0'],list(FINAL)]
+    J=[(a,p,u) for a in A for p,u in((.85,.93),(PT,UT),(.93,.93))]
+    with ProcessPoolExecutor(4) as ex:
+        for j,m in zip(J,ex.map(job,J)): line('+'.join(j[0])+f' p{j[1]} u{j[2]}',summ(m))

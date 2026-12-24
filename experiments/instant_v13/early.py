@@ -75,19 +75,21 @@ def fw(p,st,x,arch,key=None):
         h=a
     return dr(h,k2,.3)@p['W']+p['B'],st
 ARM=[[12,14,16,18,20,22],[11,13,15,17,19,21]]
-def synth(rng,n,sid,L_):
+def synth(rng,n,sid,L_,fast=3.,body=.5,safe=False):
     """멈춘 자세 녹화로 '쉬는 자세 -> 뻗는 중 -> 다 뻗음' 구간을 만든다. 라벨 -1은 애매해서 쓰지 않는 프레임."""
     y0=T.Y[sid]; at=[sid[y0==k] for k in range(2,6)]; k=rng.integers(0,4,n); r=np.array([at[q][rng.integers(len(at[q]))] for q in k]); no,gu=sid[y0==0],sid[y0==1]
     g=rng.random(n)<.25; b=np.where(g,gu[rng.integers(len(gu),size=n)],no[rng.integers(len(no),size=n)]); f=np.arange(L_)
     A=T.X[r[:,None],rng.integers(0,61-L_,n)[:,None]+f]; Q=T.X[b[:,None],rng.integers(0,61-L_,n)[:,None]+f]; S0=A.copy()
     for side in(0,1):
         m=np.where(k%2==side)[0]; a=ARM[side]; S0[np.ix_(m,f,a)]=A[np.ix_(m,f,a[:1])]+Q[np.ix_(m,f,a)]-Q[np.ix_(m,f,a[:1])]
-    S0=np.where((rng.random(n)<.5)[:,None,None,None],Q,S0); D=rng.uniform(3,9,n); e=rng.uniform(-3,D+5); back=rng.random(n)<.25
+    S0=np.where((rng.random(n)<body)[:,None,None,None],Q,S0); D=rng.uniform(3,9,n) if fast>=3 else np.exp(rng.uniform(np.log(fast),np.log(9),n)); e=rng.uniform(-3,D+5); back=rng.random(n)<.25
     u=np.clip((e[:,None]-(L_-1-f))/D[:,None],0,1); p=u**3*(10-15*u+6*u*u); p=np.where(back[:,None],1-p,p)
     j=np.where(k%2==0,16,15); i=np.arange(n); d=np.hypot(*(A[i,-1,j,:2]-S0[i,-1,j,:2]).T); on=np.minimum(.5,.3/np.maximum(d,1e-3)); q=p[:,-1]
-    lo=np.where(back,.35,on*.5); hi=np.where(back,.7,on); y=np.where(q>=hi,k+2,np.where(q<=lo,g.astype(int),-1)); p=p[...,None,None].astype(np.float32)
+    lo=np.where(back,.35,on*.5); hi=np.where(back,.7,on)
+    if safe: lo=np.where(d<.5,0,np.minimum(lo,.1))   # 팔이 거의 다 돌아오거나 아직 안 움직인 프레임만 대기로 가르친다
+    y=np.where(q>=hi,k+2,np.where(q<=lo,g.astype(int),-1)); p=p[...,None,None].astype(np.float32)
     return S0*(1-p)+A*p,y
-CF0=dict(syn=0.,zs=0.,arch='gap',L=4,steps=3000,B=256,real=.5,zw=.3,noise=.03,yaw=20.,pitch=10.,roll=8.,leg=.8,face=.6,lr=.002,nw=1.,stretch=1.6)
+CF0=dict(syn=0.,body=.5,safe=False,fast=3.,zs=0.,arch='gap',L=4,steps=3000,B=256,real=.5,zw=.3,noise=.03,yaw=20.,pitch=10.,roll=8.,leg=.8,face=.6,lr=.002,nw=1.,stretch=1.6)
 def train(names,c,seed,sid=None):
     sid=np.arange(1105) if sid is None else np.array(sid)
     c={**CF0,**c}; L_=c['L']; rng=np.random.default_rng(seed); key=jax.random.PRNGKey(seed); ac={**T.BASE,**{k:c[k] for k in('noise','yaw','pitch','roll','leg','face','zs')},'legfix':True}
@@ -114,7 +116,7 @@ def train(names,c,seed,sid=None):
             e=np.array([cls[k][rng.integers(len(cls[k]))] for k in rng.choice(7,nr,p=pr)]); s=np.exp(rng.uniform(-np.log(c['stretch']),np.log(c['stretch']),nr)); f=np.maximum(e[:,None]-np.arange(L_)[::-1]*s[:,None],lo[e][:,None]); a=np.floor(f).astype(int);u=(f-a)[...,None,None].astype(np.float32); b=np.minimum(a+1,e[:,None])
             xb=np.concatenate([xb,D[a]*(1-u)+D[b]*u]);yb=np.concatenate([yb,y[e]])
         if ny:
-            a,b=synth(rng,ny,sid,L_); xb=np.concatenate([xb,a]);yb=np.concatenate([yb,b])
+            a,b=synth(rng,ny,sid,L_,c['fast'],c['body'],c['safe']); xb=np.concatenate([xb,a]);yb=np.concatenate([yb,b])
         key,k=jax.random.split(key);p,st,mu,nu,t,l=step(p,st,mu,nu,t,jnp.asarray(xb),jnp.asarray(yb),k)
     return jax.tree.map(np.asarray,p),tuple(np.asarray(s) for s in st),c
 def fn(m):
