@@ -1,66 +1,25 @@
-# Body Hero — Domain Language
+# Body Hero 용어
 
-> Webcam-based first-person boxing game. Godot 4.6 + GDScript.
+**경기 (fight)** 적 하나와 싸우는 한 판. 준비 → 경기 → (보스면 버프 선택) → 끝. `fight/fight.gd`
 
-## Domain Concepts
+**스테이지 (stage)** 적의 수치, 그림, 배경 묶음. 화면은 하나(`fight/fight.tscn`)이고 `fight/stages/*.tres`만 다르다.
 
-**Stage (스테이지)**
-A boxing match scenario with a specific enemy (Bulgogi Burger, Cola Monster, Fries Monster). Each stage has its own enemy config, background, and BGM.
+**훈련 (training)** 다치지 않고 적이 계속 다시 일어나는 스테이지.
 
-**Player (플레이어)**
-The user's avatar. Has HP, stamina, left/right gloves. Performs actions: punch, uppercut, guard, squat (HP regen).
+**예고 (windup)** 적이 때리기 전 '!'가 떠 있는 시간. 펀치로는 멈추지 않고 어퍼컷으로만 끊긴다.
 
-**Enemy (적)**
-AI opponent. Has HP, attack patterns, evade patterns. Can be a boss with phase transitions.
+**비틀거림 (stagger)** 적이 1초 동안 아무것도 못 하는 상태. 카운터나 완벽한 가드로 만든다.
 
-**Enemy FSM (적 상태 기계)**
-5개 상태: IDLE(decision), ATTACK(STARTUP→ACTIVE→RECOVERY), EVADE, HIT(interrupt), DEAD.
-모든 전환은 `transition_to()` 단일 창구. IDLE만 행동 결정.
+**카운터** 예고 중이거나 비틀거리는 적에게 맞힌 어퍼컷. 피해 2배.
 
-**AttackPhase (ATTACK sub-phase)**
-ATTACK 상태 내부 3단계: STARTUP(telegraph) → ACTIVE(hit window, impact frame에서 `enemy_attack` emit) → RECOVERY(후딜).
-타이머가 아닌 AnimatedSprite2D의 `frame_changed`/`animation_finished` 시그널로 구동. sprite 없을 시 timer fallback.
+**완벽한 가드** 공격이 닿기 직전 0.45초 안에 올린 가드. 피해 0.
 
-**Combat (전투)**
-Resolution of player actions vs enemy state. Punch hits if enemy isn't evading. Damage is multiplied by combo.
+**지친 주먹** 스태미너가 모자랄 때 나가는 약한 주먹(40%). 입력이 무시되는 일은 없다.
 
-**Guard (가드)**
-Defensive stance. Reduces incoming damage. Has a minimum duration before release. 3초 초과 시 강제 해제(UDP 끊김 방어).
+**콤보** 4초 안에 이어 맞힌 횟수. 10마다 공격력 +8%. 맞으면 끊긴다.
 
-**Combo (콤보)**
-Consecutive successful hits. Increases damage multiplier.
+**스웨트 (sweat)** 스테이지를 깰 때마다 1개 받는 재화. 업그레이드와 상점에 쓴다.
 
-**Training (훈련장)**
-Practice mode with infinite dummy respawn. No enemy attacks. Tracks action counts.
+**판정기 (ActionDecider)** 모델이 매 프레임 내는 확률을 '펀치 한 번'으로 바꾸는 규칙. `tools/action_decider.py`
 
-**HUD (헤드업 디스플레이)**
-Game UI: HP/stamina bars, combo label, play time, training counters.
-
-**Pause (일시정지)**
-Overlay during gameplay. Resume, settings, quit options.
-
-**Webcam ML Bridge (웹캠 ML 브릿지)**
-Python process that captures webcam input and sends UDP packets (action strings or coordinate data).
-
-**Boss Phase (보스 페이즈)**
-HP threshold triggers phase transition. Player picks a buff before the phase starts.
-
-**Demo Mode (시연 모드)**
-설정 → 사용자 탭. 모든 데이터 초기화 + 스웨트 지급(기본 999). `GameState.enter_demo_mode(amount)`.
-
-**Achievement Popup (업적 팝업)**
-CanvasLayer + Panel + Label 조합. 우측 하단 고정, 3.5초 후 fade out. 여러 개 시 위로 쌓임. Signal notification only — state mutation 금지.
-
-## Architecture Roles
-
-**GameState** — Global singleton. Owns all persistent state: HP/stamina, stats, achievements, shop, webcam ML lifecycle, difficulty, stage definitions.
-
-**Stage** — Root node of a boxing scene. Owns UDP server, child nodes (Player, Enemy, CombatDirector, UIDirector, StageManager).
-
-**CombatDirector** — Combat resolution logic: hit/miss, combo, win/loss, training kill count. Signal-based communication.
-
-**UIDirector** — HUD updates, overlay visibility (game over, win, KO intro, achievement popups). No game logic.
-
-**StageManager** — Stage setup: background fitting, audio loading, viewport management.
-
-**HitImpactSystem** — AutoLoad singleton. Screen shake, hitstop, camera flash.
+**민감도** 안정 / 기본 / 민감. 모델은 같고 판정기의 확률 기준만 다르다.

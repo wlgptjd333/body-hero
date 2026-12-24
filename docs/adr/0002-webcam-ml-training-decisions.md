@@ -1,5 +1,7 @@
 # Webcam ML: Seq 학습 증강 · seq_len · Architecture
 
+> v1.1까지의 모델(지금은 `experiments/v11_model/`)에 대한 기록. 지금 게임에 들어 있는 모델은 [0003](0003-instant-model-only.md)을 보세요.
+
 ## Motivation
 
 게임에 쓸 ML 모델을 학습할 때 어떤 증강, seq_len, architecture를 쓸지 반복 실험.
@@ -44,7 +46,7 @@ LSTM의 gating mechanism은 4 time step에서는 over-parameterization.
 
 ## 검증 실험
 
-Full ablation 결과: `docs/experiments/2026-05-18-ablation-controlled.md`
+Full ablation 결과: `experiments/notes_2026_05/2026-05-18-ablation-controlled.md`
 
 ### 최종 선정 모델 성능
 
@@ -71,4 +73,4 @@ pose_classifier.keras           →  가드 보조 (단일 프레임 폴백)
 | Attack rearm | ✅ | 1프레임 비공격 후 재장전. 더블트리거 방지 |
 | Action-specific thresholds | 3티어 | none/guard(0.90) > upper(0.85) > punch(0.80) |
 
-자세한 전체 적용 기술 목록: `docs/experiments/2026-05-18-paper-design-decisions.md`
+자세한 전체 적용 기술 목록: `experiments/notes_2026_05/2026-05-18-paper-design-decisions.md`

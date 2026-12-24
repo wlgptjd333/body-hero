@@ -1,162 +1,55 @@
-# Project Structure
+# 폴더와 구조
 
-## Core Folders
+| 폴더 | 내용 |
+|---|---|
+| `autoload/` | 전역 스크립트: 저장 상태(`GameState`), 설정(`Settings`), UI 테마(`UITheme`), 화면 효과(`ScreenFx`) |
+| `state/` | 저장되는 진행 상황을 부분별로 나눈 모듈과 밸런스 상수 |
+| `webcam/` | 웹캠 프로그램 켜고 끄기, UDP 받기(`WebcamLink`), 뼈대 표시 |
+| `fight/` | 경기 화면 하나와 스테이지별 수치(`stages/*.tres`) |
+| `menu/` | 첫 화면과 창들 (스테이지, 상점, 기록, 방법, 설정) |
+| `assets/` | 그림과 소리 |
+| `tools/` | 웹캠 동작 인식(파이썬). 배포할 때 실행 파일 옆에 그대로 들어간다 |
+| `training/` | 학습 데이터와 녹화 도구 |
+| `experiments/` | 모델 비교 실험과 결과. 게임은 쓰지 않는다 |
+| `tests/` | `unit/`, `integration/`(GUT), `python/`(unittest) |
 
-| Folder                  | Purpose                     |
-| ----------------------- | --------------------------- |
-| `scripts/`              | Global scripts and managers |
-| `scripts/ui/`           | Shared UI helpers           |
-| `games/boxing/scripts/` | Boxing gameplay logic       |
-| `games/boxing/scenes/`  | Boxing scenes               |
-| `scenes/`               | Main scenes                 |
-| `scenes/ui/`            | UI scenes/panels            |
-| `assets/`               | Fonts, textures, audio      |
-| `tools/`                | Python ML + UDP tooling     |
+`tools/`, `training/`, `experiments/`, `docs/`에는 `.gdignore`가 있어 Godot이 읽지 않는다.
 
----
+## 주먹 하나가 지나는 길
 
-## Important Scripts
-
-### stage.gd
-
-Location:
-
-```txt
-games/boxing/scripts/stage.gd
+```
+카메라 → webcam_bridge.py → UDP → WebcamLink → fight.gd → player.gd → fight.gd → match_state.gd → enemy.gd
+         자세·판정                  action 신호   입력 모음   글러브 이동   닿은 순간    피해 계산        맞는 모습
 ```
 
-Unified stage scene controller (replaces former stage_1/2/3.gd).
+키보드도 `fight.gd`의 `_on_action`으로 똑같이 들어온다.
 
-Responsibilities:
+## 역할
 
-* UDP receive
-* gameplay initialization
-* scene setup
-* combat wiring
+* **`GameState`** 저장되는 것만 가진다. 모듈의 `changed` 신호를 받으면 1초 뒤에 한 번 저장하고, 끌 때도 저장한다. 경기 중 체력·스태미너·콤보는 여기 없다.
+* **`match_state.gd`** 경기 규칙과 수치. 노드를 모른다. 경기마다 새로 만들어서 지난 경기의 버프가 남지 않는다.
+* **`enemy.gd`** 적의 상태 기계. 허용되는 전환은 `TRANSITIONS`에 있다. 공격 시계는 맞는 동안에도 계속 간다.
+* **`player.gd`** 글러브 움직임. 뻗는 중에 들어온 공격은 0.25초까지 기억했다가 이어서 낸다.
+* **`fight.gd`** 위의 것들을 잇고 준비·승패·일시정지를 진행한다.
+* **`choice_overlay.gd`** 일시정지·승패·버프 창. 왼손·오른손 공격으로도 고를 수 있다.
+* **`menu/popup.gd`** 모든 창의 틀. 창은 `_build()`에서 내용을 만들고 값이 바뀌면 `refresh()`한다.
 
-Parameterized by `StageConfig` resource per-stage.
+## 저장 파일 (`user://`)
 
----
+| 파일 | 내용 |
+|---|---|
+| `body_hero_stats.cfg` | 진행 상황. v1.0부터 같은 키를 쓴다 |
+| `display_settings.cfg` | 화면, 소리, 카메라, 민감도 |
+| `input.cfg` | 바꾼 키 |
 
-### player.gd
+## 스테이지 추가
 
-Responsibilities:
+1. `assets/textures/characters/enemies/<이름>/`에 `<이름>_idle_01.png`, `_hit_`, `_ko_`, `_punch_l_`을 넣는다. `_uhit_`, `_intro_`, `_rage_`, `_special_`은 있으면 쓴다.
+2. `fight/stages/`의 `.tres` 하나를 복제해 값을 바꾼다.
+3. `state/stages.gd`의 `IDS`에 id를 넣는다.
 
-* punch / uppercut animation (tween + AnimatedSprite2D)
-* guard (3초 timeout 강제 해제, `GUARD_MIN_DURATION`/`GUARD_MAX_DURATION`)
-* squat (HP regen)
-* keyboard + UDP input handling
-* busy flags (per-hand `_busy_left/right`, global `_busy_global`)
+## 배포
 
----
-
-### enemy.gd
-
-Responsibilities:
-
-* **Enemy FSM**: 5 states (IDLE/ATTACK/EVADE/HIT/DEAD), `transition_to()` 단일 창구
-* **Attack sub-phase**: STARTUP→ACTIVE→RECOVERY, animation frame-driven (`frame_changed` signal)
-* hit reaction / VFX (CPUParticles2D multi-layer)
-* damage handling / HP management
-* training respawn (`reset_for_respawn`)
-
----
-
-### combat_director.gd
-
-Responsibilities:
-
-* combat flow
-* combo resolution
-* win/loss
-* high-level combat rules
-
----
-
-### game_state.gd
-
-Global singleton.
-
-Responsibilities:
-
-* player HP / stamina / guard
-* achievements, shop, persistence
-* stage definitions, difficulty, display settings
-* delegates webcam ML bridge to internal module
-
-AutoLoad required. See `docs/game-state.md` for full rules.
-
----
-
-### ui_theme_helper.gd
-
-Global UI styling helper.
-
-Responsibilities:
-
-* button styles
-* panel styles
-* shared theme constants
-
-AutoLoad required.
-
----
-
-### AudioHelper
-
-Audio loading utility.
-
-Static method: `AudioHelper.try_load_stream(player, paths)`
-
-AutoLoad required.
-
----
-
-### HitImpactSystem
-
-Camera shake, hitstop, flash overlay.
-
-AutoLoad required.
-
----
-
-## Architectural Philosophy
-
-### Gameplay logic stays isolated
-
-Avoid coupling:
-
-* UI ↔ combat
-* networking ↔ animation
-* ML ↔ gameplay rules
-
----
-
-### Prefer explicit ownership
-
-Each system should have:
-
-* one clear owner
-* one responsibility
-
-Avoid:
-
-* duplicated logic
-* shared mutable state
-* hidden dependencies
-
----
-
-## Refactor Policy
-
-Prefer:
-
-* incremental refactors
-* isolated improvements
-* surgical edits
-
-Avoid:
-
-* full rewrites
-* speculative architecture
-* unnecessary abstraction
+1. Godot에서 Windows로 내보낸다.
+2. `powershell -File tools\package_release.ps1 -ExportDir "내보낸 폴더"`로 `tools/`를 옆에 복사한다.
+3. `tools/python_embed/`까지 넣어 두면 받는 사람이 처음 켤 때 내려받지 않아도 된다.

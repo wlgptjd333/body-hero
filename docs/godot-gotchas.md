@@ -64,8 +64,20 @@ the final value depends on spawn order you don't control.
 don't fight the order — add a **dedicated public method** on the child
 that the parent calls explicitly after both `_ready()`s have run.
 
-Example: `enemy.gd` has `reapply_difficulty_and_reset_hp()` that the stage
-calls after the full init chain, ensuring stats settle last.
+Example: `fight.gd` calls `enemy.setup(config, difficulty)` after both are ready.
+
+---
+
+## Theme on Window does not reach CanvasLayer children
+
+A theme set on `get_tree().root` stops at a `CanvasLayer`. `ui_theme.gd` merges the game theme into `ThemeDB.get_default_theme()` instead.
+
+---
+
+## Never invent uid:// values
+
+An unresolvable UID in a `.tscn`/`.tres` can freeze the editor at "Loading plugin window layout".
+Leave `uid=` out; Godot fills it in. If the editor hangs, delete `.godot/` (it is only a cache).
 
 ---
 

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StageConfig" format=3 uid="uid://2wlrvdk8lk0c"]
+
+[ext_resource type="Script" uid="uid://cud5c7g430wal" path="res://fight/stage_config.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c6nt6f5txgwas" path="res://assets/textures/bg/bg_stage1_burger.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "stage_1"
+title = "Stage 1"
+monster = "BULGOGI BURGER"
+description = "불고기 햄버거가 진화한 몬스터다. 느리지만 묵직한 펀치를 날린다. 가드를 굳히고 타이밍을 노려라."
+background = ExtResource("2")
+sprites = "res://assets/textures/characters/enemies/burger"
+enemy_position = Vector2(576, 280)
+enemy_scale = 1.02
+hp = 180.0
+damage = 20.0
+attack_delay = Vector2(1.4, 2.45)
+windup = 0.95
+evade_delay = Vector2(3.5, 7.0)
+evade_sec = 0.38
+boss = false

@@ -1,0 +1,220 @@
+extends GutTest
+## 저장되는 상태: 옛 저장 파일 읽기, 저장 후 다시 읽기, 상점·업적·기록·운동 계산
+
+const GameStateScript := preload("res://autoload/game_state.gd")
+const Day := preload("res://state/day.gd")
+const PATH := "user://test_save.cfg"
+
+var g: Node
+
+
+func before_each() -> void:
+	DirAccess.remove_absolute(PATH)
+	g = _new_state()
+
+
+func after_all() -> void:
+	DirAccess.remove_absolute(PATH)
+
+
+func _new_state() -> Node:
+	var s: Node = GameStateScript.new()
+	s._path = PATH
+	add_child_autofree(s)
+	return s
+
+
+## v1.1이 저장하던 모든 항목
+func _write_old_save() -> void:
+	var c := ConfigFile.new()
+	for k: String in ["guard", "squat", "punch_l", "punch_r", "upper_l", "upper_r"]:
+		c.set_value("stats", k, 12)
+	c.set_value("workout", "last_session_calories", 8.5)
+	c.set_value("workout", "weight_kg", 61.5)
+	c.set_value("workout", "intensity_factor", 1.0)
+	c.set_value("workout", "height_cm", 165.0)
+	c.set_value("workout", "age", 24)
+	c.set_value("workout", "gender", "female")
+	c.set_value("workout", "daily_kcal_goal", 0.0)
+	c.set_value("daily_calories", "2026-05-01", 33.0)
+	c.set_value("daily_weight_log", "2026-05-01", 62.0)
+	c.set_value("time_attack", "best_sec", 21.5)
+	c.set_value("time_attack", "last_sec", 40.0)
+	c.set_value("time_attack", "history_csv", "40.0,21.5")
+	c.set_value("meta", "sweat", 7)
+	c.set_value("meta", "up_hp", 3)
+	c.set_value("meta", "up_sta", 2)
+	c.set_value("meta", "up_rec", 1)
+	c.set_value("meta", "last_played_stage", "stage_3")
+	c.set_value("progress", "difficulty", "hard")
+	c.set_value("stage_stars", "stage_1", 3)
+	c.set_value("stage_records", "stage_1_best_time", 21.5)
+	c.set_value("stage_records", "stage_1_best_combo", 25)
+	c.set_value("stage_records", "stage_1_least_dmg", 0.0)
+	c.set_value("stage_records", "stage_2_best_time", 9.0)  # 진 경기가 남긴 기록
+	c.set_value("achievements_unlocked", "first_blood", true)
+	c.set_value("achievement_progress", "punch_100", 24)
+	c.set_value("shop_owned", "glove_blue", true)
+	c.set_value("shop_inventory", "buff_heal", 2)
+	c.set_value("shop", "equipped_glove_skin", "glove_blue")
+	c.set_value("shop", "equipped_hit_effect", "")
+	c.set_value("boss", "phase", 1)
+	c.save(PATH)
+
+
+func test_old_save_file_is_kept() -> void:
+	_write_old_save()
+	g.load_from_disk()
+	assert_eq(g.workout.totals["punch_l"], 12)
+	assert_eq(g.workout.weight_kg, 61.5)
+	assert_eq(g.workout.gender, "female")
+	assert_eq(g.workout.daily_kcal["2026-05-01"], 33.0)
+	assert_eq(g.workout.daily_weight["2026-05-01"], 62.0)
+	assert_eq(g.stages.best_sec, 21.5)
+	assert_eq(g.stages.history, [40.0, 21.5] as Array[float])
+	assert_eq(g.stages.last_played, "stage_3")
+	assert_eq(g.stages.stars["stage_1"], 3)
+	assert_eq(g.stages.record("stage_1"), {"best_time": 21.5, "best_combo": 25, "least_dmg": 0.0})
+	assert_eq(g.stages.record("stage_2")["best_time"], -1.0, "깬 적 없는 스테이지의 기록은 버린다")
+	assert_eq(g.growth.sweat, 7)
+	assert_eq(g.growth.value("hp"), 215.0)
+	assert_eq(g.difficulty, "hard")
+	assert_true(g.achievements.done["first_blood"])
+	assert_eq(g.achievements.progress["punch_100"], 24)
+	assert_eq(g.shop.equipped["glove"], "glove_blue")
+	assert_eq(g.shop.buffs["buff_heal"], 2)
+
+
+func test_saving_and_loading_again_changes_nothing() -> void:
+	_write_old_save()
+	g.load_from_disk()
+	g.save_now()
+	var before := FileAccess.get_file_as_string(PATH)
+	var again := _new_state()
+	again.save_now()
+	assert_eq(FileAccess.get_file_as_string(PATH), before)
+
+
+func test_no_goal_stays_no_goal() -> void:
+	g.save_now()
+	g.load_from_disk()
+	assert_eq(g.workout.custom_goal, 0.0)
+	assert_eq(g.workout.goal(), g.workout.recommended_goal())
+	g.workout.set_goal(300.0)
+	g.save_now()
+	g.load_from_disk()
+	assert_eq(g.workout.goal(), 300.0)
+
+
+func test_change_marks_save_and_quit_writes_it() -> void:
+	g.growth.add_sweat(5)
+	assert_true(g._dirty)
+	g._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_false(g._dirty)
+	assert_eq(_new_state().growth.sweat, 5)
+
+
+func test_upgrades_cost_and_refund() -> void:
+	g.growth.add_sweat(2)
+	assert_true(g.growth.upgrade("hp"))
+	assert_true(g.growth.upgrade("regen"))
+	assert_false(g.growth.upgrade("hp"), "스웨트가 없다")
+	assert_eq(g.growth.value("hp"), 205.0)
+	g.growth.refund()
+	assert_eq(g.growth.sweat, 2)
+	assert_eq(g.growth.value("hp"), 200.0)
+
+
+func test_shop_buy_equip_and_use() -> void:
+	assert_false(g.shop.buy("glove_red", g.growth))
+	g.growth.add_sweat(12)
+	assert_true(g.shop.buy("glove_red", g.growth))
+	assert_false(g.shop.buy("glove_red", g.growth), "이미 있다")
+	assert_true(g.shop.equip("glove", "glove_red"))
+	assert_false(g.shop.equip("hit_effect", "glove_red"), "종류가 다르다")
+	assert_eq(g.shop.color("glove"), Color(1, 0.35, 0.35))
+	g.shop.buy("buff_speed", g.growth)
+	g.shop.buy("buff_shield", g.growth)
+	assert_eq(g.growth.sweat, 0)
+	assert_eq(g.shop.use_buffs(), {"damage_mul": 1.15, "shields": 1})
+	assert_eq(g.shop.use_buffs(), {}, "한 경기에 하나씩 쓴다")
+
+
+func test_achievement_unlocks_once() -> void:
+	watch_signals(g.achievements)
+	g.achievements.reach("combo_10", 9)
+	assert_signal_not_emitted(g.achievements, "unlocked")
+	g.achievements.reach("combo_10", 12)
+	g.achievements.reach("combo_10", 15)
+	assert_signal_emit_count(g.achievements, "unlocked", 1)
+	g.achievements.reach("combo_30", 5)
+	g.achievements.reach("combo_30", 3)
+	assert_eq(g.achievements.progress["combo_30"], 5, "줄어들지 않는다")
+
+
+func test_daily_challenges() -> void:
+	assert_eq(g.daily.list(0.0).size(), 3)
+	g.daily.picks = ["punches_12", "kcal_40", "sessions_1"] as Array[String]
+	for i: int in 13:
+		g.daily.add("punch")
+	g.daily.add("session")
+	var l: Array = g.daily.list(10.0)
+	assert_eq([l[0]["current"], l[0]["completed"]], [12, true])
+	assert_eq([l[1]["current"], l[1]["completed"]], [10, false])
+	assert_true(l[2]["completed"])
+	g.daily.date = "2020-01-01"
+	assert_eq(g.daily.list(0.0)[0]["current"], 0, "날이 바뀌면 새로 시작")
+
+
+func test_stage_stars_and_records() -> void:
+	assert_eq(g.stages.record_clear("stage_2", 100.0, 3, 90.0), 1)
+	assert_eq(g.stages.record_clear("stage_2", 40.0, 25, 0.0), 3)
+	assert_eq(g.stages.record_clear("stage_2", 60.0, 1, 80.0), 1)
+	assert_eq(g.stages.stars["stage_2"], 3)
+	assert_eq(g.stages.record("stage_2"), {"best_time": 40.0, "best_combo": 25, "least_dmg": 0.0})
+	assert_eq(g.stages.next_id("stage_2"), "stage_3")
+	assert_eq(g.stages.next_id("stage_6"), "")
+
+
+func test_every_stage_has_config_and_art() -> void:
+	for id: String in g.stages.IDS + [g.stages.TRAINING]:
+		var c: StageConfig = g.stages.config(id)
+		assert_eq(c.id, id)
+		assert_not_null(c.background, id)
+		assert_not_null(c.portrait(), id)
+		assert_ne(c.description, "", id)
+
+
+func test_session_counts_whole_time_and_only_once() -> void:
+	var w: RefCounted = g.workout
+	w.start_session()
+	for i: int in 30:
+		w.add_action("punch_l")
+	w.tick(60.0, false)
+	var kcal: float = w.end_session()
+	# 70 kg, 1분, 분당 30동작 = 5.5 MET
+	assert_almost_eq(kcal, 0.42 * 30 * 0.8, 0.001)
+	assert_eq(w.end_session(), kcal)
+	assert_almost_eq(w.today_kcal(), kcal, 0.001)
+	w.start_session()
+	w.add_action("punch_l")
+	w.tick(600.0, false)
+	assert_almost_eq(w.end_session(), 5.5 * 3.5 * 70.0 / 200.0 * 10.0, 0.001, "오래 하면 시간으로 계산한 값이 크다")
+
+
+func test_recent_days_end_today() -> void:
+	g.workout.log_weight(65.0)
+	var days: Array = g.workout.recent(g.workout.daily_weight, 7)
+	assert_eq(days.size(), 7)
+	assert_eq(days[6], [Day.today(), 65.0])
+	assert_eq(days[0], [Day.ago(6), 0.0])
+
+
+func test_reset_all() -> void:
+	_write_old_save()
+	g.load_from_disk()
+	g.reset_all()
+	var again := _new_state()
+	assert_eq(again.growth.sweat, 0)
+	assert_eq(again.stages.stars, {})
+	assert_eq(again.workout.totals["punch_l"], 0)
