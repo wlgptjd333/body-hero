@@ -11,7 +11,7 @@ PAIRS=[(1,4),(2,5),(3,6),(7,8),(9,10)]+[(a,a+1) for a in range(11,33,2)]
 PAIRS_OLD=[p for p in PAIRS if p!=(9,10)]
 FY=jnp.array([0,1,3,2,5,4,6])
 BASE=dict(online=False,batch=32,epochs=120,lr=1e-3,es=22,lrp=7,noise=.03,smin=.8,smax=1.2,znoise=0.,zs=0.,yaw=0.,roll=0.,pitch=0.,zf=.3,
-  leg=0.,face=0.,shift=0.,clip=0.,zw=1.,wd=0.,ls=0.,mix=0.,stride=0.,ema=0.,cos=False,drop1=.25,drop2=.3,offz=0.,mouth=False,L=4,ldrop=0.,frac=1.,kd=0.,legfix=False,nw=1.)
+  leg=0.,face=0.,shift=0.,clip=0.,zw=1.,wd=0.,ls=0.,mix=0.,stride=0.,ema=0.,cos=False,drop1=.25,drop2=.3,offz=0.,mouth=False,L=4,ldrop=0.,frac=1.,kd=0.,legfix=False,nw=1.,hip=0.,hs=0.)
 def swapidx(m):
     p=np.arange(33)
     for a,b in (PAIRS if m else PAIRS_OLD): p[a],p[b]=b,a
@@ -56,6 +56,9 @@ def aug(x,y,key,c,geo=True):
         d=jax.random.bernoulli(K[9],c['leg'],(N,)); perm=jax.random.permutation(K[10],N)
         if c['legfix']: d=d&(y!=6)&(y[perm]!=6)
         x=jnp.where((d[:,None,None,None]&(jnp.arange(33)>=25)[None,None,:,None]),x[perm],x)
+    if c['hip']:   # 골반을 다른 녹화 것으로 교환 + 비율 흔들기 (스쿼트 제외)
+        k1,k2,k3=jax.random.split(jax.random.fold_in(key,99),3); d=jax.random.bernoulli(k1,c['hip'],(N,)); perm=jax.random.permutation(k2,N); d=d&(y!=6)&(y[perm]!=6)
+        x=jnp.where((d[:,None,None,None]&((jnp.arange(33)==23)|(jnp.arange(33)==24))[None,None,:,None]),x[perm]*jnp.exp(U(k3,-c['hs'],c['hs'],(N,1,1,1))),x)
     if c['face']:
         d=jax.random.bernoulli(K[11],c['face'],(N,)); perm=jax.random.permutation(K[12],N)
         x=jnp.where((d[:,None,None,None]&(jnp.arange(33)<11)[None,None,:,None]),x[perm],x)

@@ -27,5 +27,5 @@ def load(ms,part):
     return o
 if __name__=='__main__':   # python jump.py c1 c2
     for part in sys.argv[1:]:
-        for ms,p,u in((['flat2_4:0'],.93,.93),(['ug2:0','ug2:1','uf2:0','uf2:1'],.90,.93)):
+        for ms,p,u in((['flat2_4:0'],.93,.93),(['ug2:0','ug2:1','uf2:0','uf2:1'],.90,.93),(['ug2:0','uf2:0','ag:0','af:0'],.88,.93)):
             print('+'.join(ms),part,' '.join('%s/%s 정답 %.1f%% 틀린 공격 먼저 %.1f%%'%(*k,*v[:2]) for k,v in sorted(score(load(ms,part),part,p,u).items())),flush=True)

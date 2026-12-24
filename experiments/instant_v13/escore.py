@@ -19,7 +19,7 @@ def summ(ms):  # ms: list of (session, metrics)
     a=np.array(lat+jab);return dict(hit=100*h[0]/h[1],wf=h[2],idle=idle,rest=rest,med=np.median(a),p90=np.percentile(a,90),jab=np.median(jab),le100=100*np.mean(a<=105))
 def line(t,r): print(f"{t:34s} hit {r['hit']:.1f}% wrongfirst {r['wf']:3d} idleFA {r['idle']:3d} restFA {r['rest']:3d} | med {r['med']:.0f} p90 {r['p90']:.0f} jab {r['jab']:.0f} ms, <=100ms {r['le100']:.0f}%",flush=True)
 def load(name,s=0): return {n:pickle.load(open(f'early/{name}_{i}_s{s}.pkl','rb'))[1] for i,n in enumerate(E.ALL)}
-FINAL=('ug2:0','ug2:1','uf2:0','uf2:1'); PT,UT=.90,.93   # 게임에 넣은 묶음과 기준값 (펀치, 어퍼컷)
+FINAL=('ug2:0','uf2:0','ag:0','af:0'); PT,UT=.88,.93   # 게임에 넣은 묶음과 기준값 (펀치, 어퍼컷)
 def ens(ms):
     """'이름:시드' 목록의 확률 평균"""
     Ps=[load(m.split(':')[0],int(m.split(':')[1])) for m in ms]
