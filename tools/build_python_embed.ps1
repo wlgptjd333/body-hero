@@ -56,7 +56,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$ReqFile = Join-Path $ToolsDir "requirements_ml.txt"
+$ReqFile = Join-Path $ToolsDir "requirements.txt"
 & $PythonExe -m pip install -r $ReqFile --no-warn-script-location
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Package install failed. Check $ReqFile"
@@ -104,7 +104,4 @@ Write-Host "Build complete!"
 Write-Host ""
 Write-Host "Created: tools\python_embed.zip"
 Write-Host ""
-Write-Host "Upload to GitHub Releases:"
-Write-Host "  gh release create v1.0.0 --title \"v1.0.0\" --notes \"Initial release\""
-Write-Host "  gh release upload v1.0.0 tools\python_embed.zip"
-Write-Host ""
+Write-Host "The game downloads this file from the URL in webcam/python_setup.gd. Update that URL after uploading."

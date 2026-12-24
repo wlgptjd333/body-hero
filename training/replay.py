@@ -2,9 +2,9 @@
 저장된 pose_data.json / pose_recordings_meta.json에서
 특정 녹화 1회를 뼈대(스켈레톤) 애니메이션으로 리플레이합니다.
 
-사용 예 (tools 폴더에서):
+사용 예 (training 폴더에서):
   venv_ml\Scripts\activate
-  python replay_pose.py --label upper_l --nth 1
+  python replay.py --label upper_l --nth 1
 
 옵션:
   --label LABEL   : 보고 싶은 라벨 (예: punch_l, punch_r, upper_l, upper_r ...)
@@ -24,7 +24,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DATA = os.path.join(SCRIPT_DIR, "pose_data.json")
 DEFAULT_META = os.path.join(SCRIPT_DIR, "pose_recordings_meta.json")
 
-# collect_pose_data.py와 동일한 포즈 연결 (MediaPipe Pose 33점)
+# collect.py와 동일한 포즈 연결 (MediaPipe Pose 33점)
 POSE_CONNECTIONS: Tuple[Tuple[int, int], ...] = (
     (0, 1), (1, 2), (2, 3), (3, 7), (0, 4), (4, 5), (5, 6), (6, 8),
     (9, 10), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),

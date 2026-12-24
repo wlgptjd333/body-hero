@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = "Stop"
 $src = $PSScriptRoot
 $dst = Join-Path $ExportDir "tools"
-if (-not (Test-Path (Join-Path $src "udp_send_webcam_ml.py"))) {
+if (-not (Test-Path (Join-Path $src "webcam_bridge.py"))) {
     Write-Error "tools 폴더가 아닌 것 같습니다: $src"
 }
 if (Test-Path (Join-Path $src "python_embed")) {

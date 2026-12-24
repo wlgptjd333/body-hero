@@ -74,7 +74,3 @@ def normalize_landmarks_flat(landmarks, center=None, width=None):
     norm = normalize_landmarks(landmarks, center=center, width=width)
     return [v for t in norm for v in t]
 
-
-def landmarks_to_flat(landmarks):
-    """정규화 없이 33*3 = 99 float 리스트로만 변환 (저장/로드 호환)."""
-    return [v for lm in landmarks for v in _get_xyz(lm)]

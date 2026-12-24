@@ -1,10 +1,10 @@
-"""tools/pose_data.json(Git LFS) -> _work/X.npz"""
+"""training/pose_data.json(Git LFS) -> _work/X.npz"""
 import json,numpy as np
 from paths import REPO,w
 R=REPO+'/'
-p=json.load(open(R+'tools/pose_data.json'))
+p=json.load(open(R+'training/pose_data.json'))
 X=np.asarray([q['landmarks'] for q in p],np.float32); print(X.shape, {k for q in p[:5] for k in q})
-m=json.load(open(R+'tools/pose_recordings_meta.json'))['recordings']
+m=json.load(open(R+'training/pose_recordings_meta.json'))['recordings']
 C=["none","guard","punch_l","punch_r","upper_l","upper_r","squat"]
 lab=np.array([C.index(q.get('label',q.get('action'))) for q in p]) if ('label' in p[0] or 'action' in p[0]) else None
 y=np.array([C.index(r['label']) for r in m])

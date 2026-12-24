@@ -2,10 +2,10 @@
 저장된 pose_data.json / pose_recordings_meta.json 에서 녹화 구간을 삭제합니다.
 
 사용 예:
-  python delete_pose_recordings.py --last 1           # 마지막 1회 삭제
-  python delete_pose_recordings.py --last 5          # 마지막 5회 삭제
-  python delete_pose_recordings.py --label upper_l   # upper_l 라벨인 녹화만 전부 삭제
-  python delete_pose_recordings.py --label upper_l --dry-run  # 저장 없이 확인만
+  python delete.py --last 1           # 마지막 1회 삭제
+  python delete.py --last 5          # 마지막 5회 삭제
+  python delete.py --label upper_l   # upper_l 라벨인 녹화만 전부 삭제
+  python delete.py --label upper_l --dry-run  # 저장 없이 확인만
 """
 import os
 import json
