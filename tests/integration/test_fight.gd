@@ -1,0 +1,212 @@
+extends GutTest
+## 진짜 경기 화면에서: 키보드·웹캠(UDP) 입력 → 글러브 → 적이 맞기 → 승패 창까지.
+## 사용자의 저장 파일과 웹캠은 쓰지 않는다.
+
+const PATH := "user://test_fight_save.cfg"
+const STEP := 1.0 / 60.0
+
+var f: Node2D
+var _real_path := ""
+var _sender := PacketPeerUDP.new()
+var _acts: Array = []
+var _sid := 0
+
+
+func before_all() -> void:
+	process_mode = PROCESS_MODE_ALWAYS   # 일시정지를 시험하는 동안 GUT까지 멈추지 않게
+	_real_path = GameState._path
+	WebcamLink.auto_start = false
+	WebcamLink.listen(0)   # 게임을 켜 둔 채로도 테스트할 수 있게 빈 포트를 쓴다
+	_sender.set_dest_address("127.0.0.1", WebcamLink.port())
+
+
+func before_each() -> void:
+	GameState._path = PATH
+	GameState.reset_all()
+	WebcamLink.status = "off"
+	_acts = []
+	_sid += 1
+
+
+func after_each() -> void:
+	get_tree().paused = false
+
+
+func after_all() -> void:
+	GameState._path = _real_path
+	GameState.load_from_disk()
+	DirAccess.remove_absolute(PATH)
+	WebcamLink.auto_start = true
+	WebcamLink.listen(WebcamLink.PORT)
+
+
+func _open(id: String = "stage_1") -> void:
+	GameState.stage_id = id
+	f = load("res://fight/fight.tscn").instantiate()
+	f.process_mode = PROCESS_MODE_PAUSABLE
+	add_child_autofree(f)
+	f._countdown = 0.01
+	f._skip_wait = true
+	await wait_until(func() -> bool: return f.phase == f.Phase.FIGHT and f._enemy.state == f._enemy.State.IDLE, 3.0)
+	f._enemy._attack_left = 99.0
+	f._enemy._evade_left = 99.0
+
+
+func _key(action: String, down: bool = true) -> void:
+	var ev: InputEventKey = InputMap.action_get_events(action)[0].duplicate()
+	ev.pressed = down
+	Input.parse_input_event(ev)
+
+
+func _webcam(act: Array = [], guard: int = 0) -> void:
+	for a: String in act:
+		_acts.append([_acts.size() + 1, a])
+	_sender.put_packet(JSON.stringify({"v": 2, "sid": _sid, "st": "ready", "guard": guard, "act": _acts.slice(-4), "fps": 30, "pose": []}).to_utf8_buffer())
+
+
+func _hp() -> float:
+	return f._enemy.hp
+
+
+func test_keyboard_punch_hits_the_enemy() -> void:
+	await _open()
+	_key("punch_left")
+	await wait_seconds(0.2)
+	assert_eq(_hp(), f._enemy.max_hp - 3.0)
+	assert_eq(GameState.workout.totals["punch_l"], 1)
+
+
+func test_webcam_punch_hits_quickly() -> void:
+	await _open()
+	_webcam()
+	await wait_physics_frames(3)
+	var hit_at := [0]
+	f._player.strike_landed.connect(func(_a: String, _s: float) -> void: hit_at[0] = Time.get_ticks_msec())
+	var sent := Time.get_ticks_msec()
+	_webcam(["punch_r"])
+	await wait_until(func() -> bool: return hit_at[0] > 0, 1.0)
+	assert_lt(hit_at[0] - sent, 140, "보낸 뒤 맞을 때까지 (ms)")
+	assert_eq(_hp(), f._enemy.max_hp - 3.0)
+
+
+func test_every_webcam_action_in_one_frame_counts() -> void:
+	await _open()
+	_webcam()
+	await wait_physics_frames(3)
+	_webcam(["punch_l"])
+	_webcam(["punch_r"])
+	await wait_seconds(0.2)
+	assert_eq(_hp(), f._enemy.max_hp - 6.0)
+	assert_eq(f.rules.combo, 2)
+
+
+func test_second_punch_while_first_is_flying_is_not_lost() -> void:
+	await _open()
+	_key("punch_left")
+	await wait_physics_frames(2)
+	_key("punch_left", false)
+	_key("punch_left")
+	await wait_seconds(0.35)
+	assert_eq(_hp(), f._enemy.max_hp - 6.0)
+
+
+func test_actions_during_pause_are_not_replayed() -> void:
+	await _open()
+	_webcam()
+	await wait_physics_frames(3)
+	f._pause()
+	_webcam(["punch_l", "punch_r"])
+	await wait_seconds(0.1)
+	f._overlay.choose(0)
+	assert_false(get_tree().paused)
+	await wait_seconds(0.2)
+	assert_eq(_hp(), f._enemy.max_hp)
+
+
+func test_webcam_guard_stays_up_as_long_as_it_is_held() -> void:
+	await _open()
+	_webcam([], 1)
+	await wait_seconds(0.6)
+	assert_true(f.rules.guarding)
+	f._enemy.attack_landed.emit(30.0)
+	assert_almost_eq(f.rules.hp, 194.0, 0.001)
+	_webcam([], 0)
+	await wait_seconds(0.1)
+	assert_false(f.rules.guarding)
+
+
+func test_counter_uppercut_staggers_enemy() -> void:
+	await _open()
+	f._enemy._attack_left = 0.0
+	await wait_physics_frames(3)
+	_key("upper_right")
+	await wait_seconds(0.25)
+	assert_eq(_hp(), f._enemy.max_hp - 12.0)
+	assert_eq(f._enemy.state, f._enemy.State.STAGGER)
+	assert_false(f._hud._warning.visible, "끊은 공격의 경고는 사라진다")
+
+
+func test_win_gives_reward_once_and_opens_result() -> void:
+	await _open()
+	f._enemy.hp = 1.0
+	_key("punch_left")
+	await wait_until(func() -> bool: return f._overlay.visible, 3.0)
+	assert_eq(f.phase, f.Phase.OVER)
+	assert_eq(GameState.growth.sweat, 1)
+	assert_gt(int(GameState.stages.stars["stage_1"]), 0)
+	assert_true(GameState.achievements.done["no_damage"])
+	assert_string_contains(f._overlay._title.text, "승리")
+
+
+func test_loss_records_no_clear() -> void:
+	await _open()
+	f._enemy.attack_landed.emit(999.0)
+	await wait_until(func() -> bool: return f._overlay.visible, 2.0)
+	assert_eq(f._overlay._title.text, "패배")
+	assert_eq(GameState.stages.record("stage_1")["best_time"], -1.0)
+	assert_eq(GameState.growth.sweat, 0)
+
+
+func test_boss_offers_buff_chosen_by_punch() -> void:
+	await _open("stage_6")
+	f._enemy.hit(f._enemy.max_hp * 0.52, "punch_l")
+	await wait_until(func() -> bool: return f._overlay.visible, 3.0)
+	assert_eq(f.phase, f.Phase.CHOICE)
+	_webcam()
+	await wait_physics_frames(3)
+	_webcam(["punch_l"])
+	await wait_seconds(0.1)
+	assert_true(f._overlay.visible, "뜨자마자 날아온 주먹으로는 골라지지 않는다")
+	f._overlay._armed_at = 0
+	_webcam(["punch_r"])
+	await wait_seconds(0.1)
+	assert_false(f._overlay.visible)
+	assert_eq(f.phase, f.Phase.FIGHT)
+	assert_almost_eq(_hp(), f._enemy.max_hp * 0.48, 0.01)
+
+
+func test_training_enemy_gets_up_again() -> void:
+	await _open("training")
+	f._enemy.hit(500.0, "punch_l")
+	await wait_seconds(1.3)
+	assert_eq(_hp(), f._enemy.max_hp)
+	assert_eq(f.kills, 1)
+	assert_eq(GameState.growth.sweat, 0)
+
+
+func test_shop_buffs_apply_and_are_used_up() -> void:
+	GameState.shop.buffs = {"buff_heal": 1, "buff_speed": 1}
+	await _open()
+	assert_eq(f.rules.max_hp, 240.0)
+	assert_eq(f.rules.hp, 240.0)
+	assert_almost_eq(f.rules.damage_mul, 1.15, 0.001)
+	assert_eq(GameState.shop.buffs["buff_heal"], 0)
+
+
+func test_equipped_glove_color_survives_being_hit() -> void:
+	GameState.shop.owned = {"glove_gold": true}
+	GameState.shop.equip("glove", "glove_gold")
+	await _open()
+	f._enemy.attack_landed.emit(10.0)
+	await wait_seconds(0.3)
+	assert_eq(f._player.get_node("LeftGlove").modulate, Color(1, 0.82, 0.2))

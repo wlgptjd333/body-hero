@@ -1,0 +1,363 @@
+extends Node2D
+## 경기 진행: 준비 → 경기 → (보스 버프 선택) → 끝.
+## 입력을 글러브로 보내고, 글러브가 닿으면 적을 때리고, 적의 공격을 규칙(match_state)에 넘긴다.
+
+enum Phase { READY, FIGHT, CHOICE, OVER }
+
+const MatchState := preload("res://fight/match_state.gd")
+const Stages := preload("res://state/stages.gd")
+const SettingsPanel := preload("res://menu/settings_panel.gd")
+const COUNTDOWN_SEC := 3.0
+const RESPAWN_SEC := 1.0
+## 웹캠 상태가 이 중 하나면 사람이 화면에 들어올 때까지 시작을 기다린다
+const WAIT_STATUS: Array[String] = ["installing", "loading", "no_person", "off_center"]
+const KEYS := {
+	"punch_left": "punch_l", "punch_right": "punch_r", "upper_left": "upper_l", "upper_right": "upper_r", "squat": "squat",
+}
+const BOSS_BUFFS := [
+	{"name": "공격력 증가", "desc": "공격력 +25%", "effect": {"damage_mul": 1.25}},
+	{"name": "스태미너 효율", "desc": "공격 스태미너 -20%", "effect": {"stamina_cost_mul": 0.8}},
+	{"name": "철벽", "desc": "가드 때 받는 피해 절반", "effect": {"guard_reduction": 0.9}},
+	{"name": "급속 회복", "desc": "스태미너 회복 +30%", "effect": {"regen_mul": 1.3}},
+	{"name": "천하장사", "desc": "최대 체력 +20%", "effect": {"max_hp_mul": 1.2}},
+	{"name": "콤보 유지", "desc": "콤보 유지 시간 +2초", "effect": {"combo_keep": 2.0}},
+]
+
+var phase := Phase.READY
+var rules := MatchState.new()
+var config: StageConfig
+var kills := 0
+
+var _countdown := COUNTDOWN_SEC
+var _skip_wait := false
+var _key_guard := false
+var _toasts := 0
+var _toast_until := 0
+
+@onready var _player := $Player
+@onready var _enemy := $Enemy
+@onready var _hud := $HUD
+@onready var _fx := $Fx
+@onready var _overlay := $Overlay
+@onready var _hit_sound: AudioStreamPlayer = $HitSound
+
+
+func _ready() -> void:
+	WebcamLink.ensure_started()
+	config = Stages.config(GameState.stage_id)
+	_place_background()
+	var g := GameState.growth
+	rules.setup(g.value("hp"), g.value("stamina"), g.value("regen"), {} if _training() else GameState.shop.use_buffs())
+	rules.hp_changed.connect(_refresh_player)
+	rules.stamina_changed.connect(_refresh_player)
+	rules.combo_changed.connect(func() -> void: _hud.set_combo(rules.combo))
+	_player.rules = rules
+	_player.strike_landed.connect(_on_strike)
+	_enemy.hp_changed.connect(_refresh_enemy)
+	_enemy.attack_started.connect(_on_enemy_windup)
+	_enemy.attack_landed.connect(_on_enemy_hit)
+	_enemy.enraged.connect(_on_enraged)
+	_enemy.died.connect(_on_enemy_died)
+	_enemy.setup(config, GameState.difficulty)
+	_enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	_hud.pause_pressed.connect(_pause)
+	WebcamLink.action.connect(_on_action)
+	WebcamLink.guard_changed.connect(func(_on: bool) -> void: _update_guard())
+	GameState.achievements.unlocked.connect(_on_achievement)
+	_refresh_player()
+	_hud.set_combo(0)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	GameState.workout.end_session()
+
+
+func _place_background() -> void:
+	var bg: Sprite2D = $Background
+	bg.texture = config.background
+	var view := get_viewport_rect().size
+	bg.position = view / 2.0
+	var s := view / config.background.get_size()
+	bg.scale = Vector2.ONE * maxf(s.x, s.y) * 1.04  # 흔들려도 가장자리가 안 보이게 조금 크게
+
+
+func _training() -> bool:
+	return config.id == Stages.TRAINING
+
+
+# ── 입력 (키보드와 웹캠이 같은 길로 들어온다) ──
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_pause()
+	elif event.is_action("guard"):
+		_key_guard = event.is_pressed()
+		_skip_wait = true
+		_update_guard()
+	else:
+		for key: String in KEYS:
+			if event.is_action_pressed(key):
+				_skip_wait = true
+				_on_action(KEYS[key])
+
+
+func _input(event: InputEvent) -> void:
+	# 창이 떠 있을 때도 주먹 키로 고를 수 있다. 엔터·스페이스는 단추가 처리한다
+	if _overlay.visible and not event.is_echo():
+		for key: String in KEYS:
+			if event.is_action_pressed(key):
+				_overlay.attack(KEYS[key])
+
+
+func _on_action(action: String) -> void:
+	if _overlay.visible:
+		_overlay.attack(action)
+	elif phase == Phase.FIGHT and not get_tree().paused:
+		if action == "squat":
+			_squat()
+		else:
+			_player.attack(action)
+
+
+func _update_guard() -> void:
+	var on: bool = phase == Phase.FIGHT and (_key_guard or WebcamLink.guard)
+	if on and not rules.guarding:
+		GameState.workout.add_action("guard")
+		GameState.achievements.reach("guard_50", GameState.workout.totals["guard"])
+	_player.set_guard(on)
+
+
+# ── 진행 ──
+
+func _process(delta: float) -> void:
+	match phase:
+		Phase.READY:
+			_wait_ready(delta)
+		Phase.FIGHT:
+			rules.tick(delta)
+			if _enemy.state != _enemy.State.WINDUP:
+				_hud.hide_warning()   # 어퍼컷에 끊겼거나 이미 때렸다
+			GameState.workout.tick(delta, rules.guarding)
+			_hud.set_time(rules.elapsed, "   쓰러뜨린 횟수 %d" % kills if _training() else "")
+
+
+func _wait_ready(delta: float) -> void:
+	if WebcamLink.status in WAIT_STATUS and not _skip_wait:
+		_countdown = COUNTDOWN_SEC
+		_hud.center("준비", "%s\n키보드로 하려면 아무 공격 키나 누르세요" % WebcamLink.status_text())
+		return
+	_countdown -= delta
+	_hud.center(str(ceili(_countdown)), "양손을 들고 자세를 잡으세요")
+	if _countdown <= 0.0:
+		_hud.center("")
+		_fx.text(Vector2(576, 250), "파이트!", UITheme.C_WARN, true)
+		GameState.workout.start_session()
+		_set_phase(Phase.FIGHT)
+
+
+func _set_phase(p: Phase) -> void:
+	phase = p
+	# 끝났을 때는 KO 그림이 마저 나와야 하므로 적을 멈추지 않는다
+	_enemy.process_mode = Node.PROCESS_MODE_INHERIT if p in [Phase.FIGHT, Phase.OVER] else Node.PROCESS_MODE_DISABLED
+	_player.enabled = p == Phase.FIGHT
+	if p != Phase.FIGHT:
+		_hud.hide_warning()
+	_update_guard()
+
+
+# ── 플레이어의 공격 ──
+
+func _on_strike(action: String, strength: float) -> void:
+	if phase != Phase.FIGHT:
+		return
+	var w := GameState.workout
+	w.add_action(action)
+	var upper := action.begins_with("upper")
+	GameState.achievements.reach("upper_50" if upper else "punch_100", _total("upper" if upper else "punch"))
+	if not upper:
+		GameState.achievements.reach("punch_500", _total("punch"))
+	var side := -1.0 if action.ends_with("_l") else 1.0
+	var pos: Vector2 = _enemy.position + (Vector2(side * 44.0, -70) if upper else Vector2(side * 40.0, 0))
+	if not _enemy.can_be_hit():
+		_fx.text(pos, "빗나감", UITheme.C_TEXT_DIM)
+		return
+	var counter: bool = upper and _enemy.can_be_countered()
+	var damage := rules.land(action, strength, counter)
+	GameState.daily.add("upper" if upper else "punch")
+	for id: String in ["combo_10", "combo_30", "combo_50"]:
+		GameState.achievements.reach(id, rules.combo)
+	_hit_effect(pos, side, upper, counter, strength < 1.0)
+	_enemy.hit(damage, action)
+
+
+func _total(kind: String) -> int:
+	return int(GameState.workout.totals.get(kind + "_l", 0)) + int(GameState.workout.totals.get(kind + "_r", 0))
+
+
+func _hit_effect(pos: Vector2, side: float, upper: bool, counter: bool, tired: bool) -> void:
+	var power := 0.6 if tired else 1.7 if counter else 1.35 if upper else 1.0
+	var color: Color = GameState.shop.color("hit_effect")
+	_fx.burst(pos, color, power)
+	_fx.spark(pos, Vector2(-side * 0.6, -1.0 if upper else -0.3), color, power)
+	_hit_sound.pitch_scale = (0.82 if upper else 1.0) * randf_range(0.95, 1.05)
+	_hit_sound.volume_db = -8.0 if tired else 0.0
+	_hit_sound.play()
+	ScreenFx.shake(14.0 * power if upper else 7.0 * power, 0.14)
+	ScreenFx.hitstop(70 if counter else 40 if upper else 20)
+	if counter:
+		_fx.text(pos + Vector2(0, -60), "카운터!", UITheme.C_WARN, true)
+	elif tired:
+		_fx.text(pos + Vector2(0, -40), "지침", UITheme.C_TEXT_DIM)
+
+
+func _squat() -> void:
+	_player.squat()
+	GameState.workout.add_action("squat")
+	if rules.squat():
+		_fx.text(_player.position + Vector2(0, -90), "체력 회복", UITheme.C_SUCCESS)
+
+
+# ── 적의 공격 ──
+
+func _on_enemy_windup(sec: float, special: bool) -> void:
+	_hud.warn(_enemy.position + Vector2(0, -190), sec, special)
+
+
+func _on_enemy_hit(damage: float) -> void:
+	if phase != Phase.FIGHT:
+		return
+	var at: Vector2 = _player.position + Vector2(0, -80)
+	match rules.take_hit(damage):
+		MatchState.Defense.DODGE:
+			_fx.text(at, "회피!", UITheme.C_SUCCESS)
+		MatchState.Defense.SHIELD:
+			_fx.text(at, "바세린이 막았다!", UITheme.C_ACCENT)
+		MatchState.Defense.PERFECT:
+			_blocked(at, "완벽한 가드!", true)
+			_enemy.stagger()
+		MatchState.Defense.GUARD:
+			_blocked(at, "가드", false)
+		MatchState.Defense.HIT:
+			_player.flash(Color(1.6, 0.4, 0.4))
+			ScreenFx.flash(UITheme.C_DANGER, 0.35)
+			ScreenFx.shake(30.0, 0.28)
+			_hit_sound.pitch_scale = 0.62
+			_hit_sound.volume_db = 0.0
+			_hit_sound.play()
+	if rules.is_dead():
+		_lose()
+
+
+func _blocked(at: Vector2, text: String, perfect: bool) -> void:
+	GameState.daily.add("guard")
+	_player.flash(Color(0.6, 1.5, 1.7))
+	_fx.burst(at + Vector2(0, 40), UITheme.C_ACCENT, 1.2 if perfect else 0.7)
+	_fx.text(at, text, UITheme.C_ACCENT, perfect)
+	_hit_sound.pitch_scale = 1.4
+	_hit_sound.volume_db = -4.0
+	_hit_sound.play()
+	ScreenFx.shake(6.0, 0.1)
+
+
+# ── 분노, 승패 ──
+
+func _on_enraged() -> void:
+	_set_phase(Phase.CHOICE)
+	var picks := BOSS_BUFFS.duplicate()
+	picks.shuffle()
+	var choices := picks.slice(0, 2).map(func(b: Dictionary) -> Array:
+		return ["%s\n%s" % [b["name"], b["desc"]], _take_buff.bind(b)])
+	_overlay.open("보스가 분노했다!", "버프를 하나 고르세요", choices)
+
+
+func _take_buff(buff: Dictionary) -> void:
+	rules.apply(buff["effect"])
+	_set_phase(Phase.FIGHT)
+
+
+func _on_enemy_died() -> void:
+	ScreenFx.shake(24.0, 0.3)
+	ScreenFx.hitstop(140)
+	GameState.achievements.reach("first_blood", 1)
+	if _training():
+		kills += 1
+		await get_tree().create_timer(RESPAWN_SEC, false).timeout
+		_enemy.revive()
+		return
+	_set_phase(Phase.OVER)
+	GameState.growth.add_sweat(1)
+	var stars := GameState.stages.record_clear(config.id, rules.elapsed, rules.max_combo, rules.damage_taken)
+	if rules.elapsed <= 30.0:
+		GameState.achievements.reach("speedrun", 1)
+	if rules.damage_taken <= 0.0:
+		GameState.achievements.reach("no_damage", 1)
+	var next := GameState.stages.next_id(config.id)
+	var forward := ["다음 스테이지", GameState.start_fight.bind(next)] if next != "" else ["다시 하기", GameState.start_fight.bind(config.id)]
+	_finish("승리!  %s" % Stages.star_text(stars), 1.0, forward, "스웨트 +1\n")
+
+
+func _lose() -> void:
+	_set_phase(Phase.OVER)
+	_enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	_finish("패배", 0.6, ["다시 도전", GameState.start_fight.bind(config.id)], "")
+
+
+func _finish(title: String, wait: float, forward: Array, extra: String) -> void:
+	var kcal := GameState.workout.end_session()
+	GameState.daily.add("session")
+	var body := "%s시간 %s   최고 콤보 %d\n받은 피해 %d   소모 %.1f kcal" % [
+		extra, Stages.time_text(rules.elapsed), rules.max_combo, roundi(rules.damage_taken), kcal]
+	await get_tree().create_timer(wait).timeout
+	_overlay.open(title, body, [forward, ["메뉴로", _quit]])
+
+
+# ── 일시정지 ──
+
+func _pause() -> void:
+	if get_tree().paused or _overlay.visible or phase == Phase.OVER:
+		return
+	get_tree().paused = true
+	_overlay.open("일시정지", "", [
+		["계속하기", func() -> void: get_tree().paused = false],
+		["다시 시작", GameState.start_fight.bind(config.id)],
+		["설정", _open_settings],
+		["메뉴로", _quit],
+	], false)
+
+
+func _open_settings() -> void:
+	var panel := SettingsPanel.new()
+	$PopupLayer.add_child(panel)
+	panel.closed.connect(func() -> void:
+		get_tree().paused = false
+		_pause())
+
+
+func _quit() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://menu/main_menu.tscn")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and phase == Phase.FIGHT and not Settings.camera_preview:
+		_pause()
+
+
+# ── 표시 ──
+
+func _refresh_player() -> void:
+	_hud.set_player(rules)
+
+
+func _refresh_enemy() -> void:
+	_hud.set_enemy(config.monster, _enemy.hp, _enemy.max_hp)
+
+
+func _on_achievement(id: String) -> void:
+	# 한꺼번에 여러 개가 열리면 아래로 쌓는다
+	_toasts = _toasts + 1 if Time.get_ticks_msec() < _toast_until else 0
+	_toast_until = Time.get_ticks_msec() + 700
+	_fx.text(Vector2(576, 130 + 40 * _toasts), "업적: %s" % GameState.achievements.DEFS[id]["title"], UITheme.C_WARN)

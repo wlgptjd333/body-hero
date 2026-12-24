@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StageConfig" format=3 uid="uid://bnfxc24gjqo"]
+
+[ext_resource type="Script" uid="uid://cud5c7g430wal" path="res://fight/stage_config.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://b7wv1f3i4gim3" path="res://assets/textures/bg/bg_stage4_pizza.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "stage_4"
+title = "Stage 4"
+monster = "PIZZA MONSTER"
+description = "뜨거운 피자가 화염 방사처럼 펀치를 퍼붓는다. 강력한 내구도를 자랑하지만 움직임은 둔하다. 끝까지 밀어붙여라."
+background = ExtResource("2")
+sprites = "res://assets/textures/characters/enemies/pizza"
+enemy_position = Vector2(576, 255)
+enemy_scale = 0.88
+hp = 290.0
+damage = 29.0
+attack_delay = Vector2(0.9, 1.6)
+windup = 0.75
+evade_delay = Vector2(3.0, 6.0)
+evade_sec = 0.38
+boss = false

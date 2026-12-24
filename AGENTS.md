@@ -1,76 +1,39 @@
 # Body Hero — Agent Rules
 
-Godot 4.6 + GDScript 2.0 webcam boxing game.
+Godot 4.6 + GDScript 2.0 webcam boxing game. Recognition runs in a separate Python process.
 
-## Project Conventions
+Start with `docs/project-structure.md` (where things are) and `CONTEXT.md` (game terms).
 
-* In-game UI text should be in Korean
+## Conventions
 
-## Important Project Constraints
+* In-game UI text is Korean. Say what the player sees, not internal names.
+* Colours and font sizes live in `autoload/ui_theme.gd`; screens only pick a `theme_type_variation`.
+* Numbers for balance live in `state/balance.gd` and `fight/stages/*.tres`.
+* `fight/match_state.gd` holds fight rules and knows no nodes. Keep it that way so it stays testable.
 
-Never change:
+## Change together
 
-* UDP protocol format
-* Global GameState ownership rules
+* **UDP packet:** `tools/game_link.py`, `webcam/packet_reader.gd`, `docs/udp-protocol.md`, and both test suites. Raise the version number in both when old and new cannot understand each other.
+* **`POSE_POINTS` in `tools/webcam_bridge.py`** and `BONES` / `hand()` in `webcam/`.
+* **Sensitivity names:** `tools/action_decider.py` and `autoload/settings.gd`.
+* **Save keys** in `state/*.gd` (`user://body_hero_stats.cfg`): players' files must keep loading. `test_old_save_file_is_kept` guards this.
 
-Always verify:
+## Verify in Godot
 
-* Godot 4.6 API compatibility
-* AutoLoad registration
-* `extends` at file top
-* Safe node reparenting order
-* No direct `theme_override_*` assignments
+* Godot 4.6 API, AutoLoad registration, `extends` at the top of every script
+* `remove_child` before `add_child` when moving a node
+* No direct `theme_override_*` assignment from scripts (`add_theme_*_override`)
+* Never invent `uid://` values; leave the uid out and Godot adds it
+* More: `docs/godot-gotchas.md`
 
-## Reference Docs
+## Tests
 
-Core references:
+```bash
+godot --headless -s addons/gut/gut_cmdln.gd
+python -m unittest discover tests/python
+```
 
-* CONTEXT.md
-
-Design specs:
-
-* docs/superpowers/specs/2026-05-15-enemy-fsm-design.md
-
-Official documentation:
-
-* <https://docs.godotengine.org/en/stable/>
-
-Project reference docs:
-
-* docs/game-state.md
-* docs/godot-gotchas.md
-* docs/udp-protocol.md
-* docs/ui-rules.md
-* docs/project-structure.md
-* docs/scene-file-rules.md
-
-## Testing
-
-GUT (Godot Unit Test) addon is installed at `addons/gut/`.
-
-* Tests live in `tests/unit/` and `tests/integration/`
-* Test files must start with `test_` and use `extends GutTest`
-* Run: Open Godot editor → Projects → Gut → Run all tests
-* CLI: `godot -s addons/gut/gut_cmdln.gd -d --path .` (if godot available)
-* Before fixing a bug: write a failing test first
-
-## GameState Modules (scripts/game_state/)
-
-GameState delegates to submodules via RefCounted scripts:
-
-| Module | Responsibility |
-|--------|---------------|
-| `workout_tracker.gd` | Session tracking, calories, body profile |
-| `shop.gd` | Shop items, purchases, equipment |
-| `daily_challenges.gd` | Daily challenge rolling & progress |
-| `persistence.gd` | Save/load to ConfigFile |
-| `achievements.gd` | Achievement defs, unlock, progress |
-| `difficulty.gd` | Difficulty get/set/label/multiplier |
-| `stage_progress.gd` | Stars, records, clear times, stage defs |
-| `boss_manager.gd` | Boss phase, buff selection, effects |
-| `webcam_settings.gd` | Camera/display/window mode settings |
-| `training.gd` | Training mode toggle |
-| `upgrade_system.gd` | Sweat, HP/stamina/recover upgrades |
-| `webcam_bridge_internal.gd` | Webcam ML bridge process mgmt |
-
-GameState.gd keeps only: HP, stamina, guard, guard_mastery, signals, and thin delegation wrappers.
+* `tests/unit/` rules and saved state, `tests/integration/` the real fight scene fed by keyboard and UDP, `tests/python/` the recognition side.
+* First run in a fresh clone: `godot --headless --import`.
+* GUT files start with `test_` and use `extends GutTest`. Tests must not touch the player's save, settings, or webcam (see `before_all` in `test_fight.gd`).
+* Before fixing a bug, write a test that fails.

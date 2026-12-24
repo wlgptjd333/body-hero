@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StageConfig" format=3 uid="uid://ccfvy8somxvmq"]
+
+[ext_resource type="Script" uid="uid://cud5c7g430wal" path="res://fight/stage_config.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://efavurlawhtq" path="res://assets/textures/bg/bg_stage3_fries.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "stage_3"
+title = "Stage 3"
+monster = "FRIES MONSTER"
+description = "감자튀김 무리에서 태어난 몬스터다. 빠르고 날카로운 연속 공격이 특징. 집중력을 잃지 마라."
+background = ExtResource("2")
+sprites = "res://assets/textures/characters/enemies/fries"
+enemy_position = Vector2(576, 255)
+enemy_scale = 0.88
+hp = 250.0
+damage = 26.0
+attack_delay = Vector2(1.0, 1.8)
+windup = 0.8
+evade_delay = Vector2(2.5, 5.0)
+evade_sec = 0.38
+boss = false

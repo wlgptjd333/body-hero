@@ -1,107 +1,34 @@
-# UDP Protocol Rules
+# 웹캠 프로그램 ↔ 게임 UDP (버전 2)
 
-## Input Modes
+웹캠 프로그램(`tools/game_link.py`)이 `127.0.0.1:4242`로 보내고, 게임(`webcam/packet_reader.gd`)이 받는다.
 
-Two input modes exist:
+## 웹캠 프로그램 → 게임
 
-### Coordinate Mode
+프레임을 처리할 때마다(초당 약 30번) JSON 하나를 보낸다. 켜지는 동안에는 0.2초마다 보낸다.
 
-Format:
-
-```txt id="vljlwm"
-left_x,left_y,right_x,right_y
+```json
+{"v": 2, "sid": 91234, "st": "ready", "guard": 0, "act": [[11, "punch_l"], [12, "upper_r"]], "fps": 29.8, "pose": [500, 310, ...]}
 ```
 
-Used for:
+| 키 | 뜻 |
+|---|---|
+| `v` | 형식 버전. 다르면 게임이 버린다 |
+| `sid` | 프로그램을 켤 때마다 바뀌는 번호 |
+| `st` | `loading`, `no_camera`, `no_person`, `off_center`, `ready` |
+| `guard` | 지금 가드 중이면 1 |
+| `act` | 최근 동작 4개까지 `[번호, 이름]`. 이름은 `punch_l`, `punch_r`, `upper_l`, `upper_r`, `squat` |
+| `fps` | 실제 처리 속도 |
+| `pose` | 코, 어깨, 팔꿈치, 손목, 골반 9점의 x, y. 정사각형 화면 기준 0~1000. 사람이 없으면 빈 목록 |
 
-* pose estimation
-* motion tracking
-* punch direction analysis
+* **동작은 번호로 한 번만 쓴다.** 게임은 이미 본 번호보다 큰 것만 쓴다. 같은 동작을 여러 번 겹쳐 보내므로 패킷이 몇 개 사라져도 펀치가 빠지지 않는다.
+* **`sid`가 처음 보는 번호면** 그 패킷의 동작은 버리고 번호만 기억한다. 연결 전에 한 동작이 뒤늦게 나가지 않는다.
+* **가드는 상태로 보낸다.** 켜짐·꺼짐 신호를 따로 보내지 않으므로 하나를 놓쳐서 가드가 계속 켜져 있는 일이 없다.
 
-Do NOT change this format from GDScript side.
+## 게임 → 웹캠 프로그램
 
----
+게임은 1초마다 보낸 쪽 주소로 아무 내용이나 답한다. `--exit-with-game`으로 켠 프로그램은 10초 동안 답이 없으면 스스로 꺼진다.
 
-### Action Mode
+## 끊겼을 때
 
-Supported actions:
-
-```txt id="5gxlm2"
-punch_l
-punch_r
-upper_l
-upper_r
-guard
-guard_end
-```
-
-These strings are consumed by gameplay logic.
-
----
-
-## InputMap Actions
-
-Registered actions:
-
-* `punch_left`
-* `punch_right`
-* `upper_left`
-* `upper_right`
-* `guard`
-* `squat`
-
-Never rename InputMap actions without updating all dependent scripts.
-
----
-
-## Packet Processing Rules
-
-### Duplicate Prevention
-
-Multiple UDP packets may arrive in a single frame.
-
-Rules:
-
-* Keep `MAX_UDP_PER_FRAME` reasonably high
-* Deduplication should happen in gameplay/input layer
-* `player.gd` busy flags prevent same-hand overlap
-
-### Punch Cooldowns
-
-Cooldowns should remain near-zero.
-
-Goal:
-
-* preserve real human punching rhythm
-* avoid dropped punch inputs
-
-Avoid long hardcoded cooldowns like:
-
-```gdscript id="xjlwmr"
-0.35
-```
-
-unless explicitly intended.
-
----
-
-## Separation of Responsibilities
-
-### Python / ML Side (`tools/*.py`)
-
-Responsible for:
-
-* pose detection
-* classification
-* UDP packet generation
-* protocol evolution
-
-### Godot Side
-
-Responsible for:
-
-* consuming packets
-* gameplay reactions
-* animation triggering
-
-Do not redesign protocol from GDScript side.
+* 게임은 2초 동안 패킷이 없으면 가드를 풀고 '켜는 중'으로 표시한다.
+* 프로그램이 꺼지면 게임이 1초 뒤 다시 켠다. 카메라가 없어서 꺼졌으면(종료 코드 3) 5초마다 다시 시도하고, 다른 이유로 3번 연속 꺼지면 그만둔다.

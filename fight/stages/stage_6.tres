@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StageConfig" format=3 uid="uid://d6bossconfig"]
+
+[ext_resource type="Script" uid="uid://cud5c7g430wal" path="res://fight/stage_config.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://imnptkfoniyi" path="res://assets/textures/bg/bg_stage6_mara.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "stage_6"
+title = "BOSS"
+monster = "MALA TANG BOSS"
+description = "매운 마라탕의 정수에서 태어난 보스. 압도적인 화력과 스피드로 덤벼든다. 모든 것을 걸어라."
+background = ExtResource("2")
+sprites = "res://assets/textures/characters/enemies/malatang"
+enemy_position = Vector2(576, 260)
+enemy_scale = 0.92
+hp = 450.0
+damage = 36.0
+attack_delay = Vector2(0.6, 1.2)
+windup = 0.62
+evade_delay = Vector2(2.0, 4.0)
+evade_sec = 0.38
+boss = true
