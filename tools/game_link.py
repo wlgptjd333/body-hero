@@ -13,7 +13,7 @@ from collections import deque
 from typing import Optional
 
 HOST, PORT = "127.0.0.1", 4242
-VERSION = 2
+VERSION = 3
 KEEP_ACTIONS = 4        # 최근 동작을 겹쳐 보낸다. 게임은 번호를 보고 새 것만 쓴다
 GAME_TIMEOUT_SEC = 10.0
 
@@ -28,9 +28,14 @@ class GameLink:
         self._actions: deque = deque(maxlen=KEEP_ACTIONS)
         self._last_reply = time.monotonic()
 
-    def add_action(self, name: str) -> None:
-        self._actions.append([self._next_id, name])
+    def add_action(self, name: str, power: float = 1.0) -> None:
+        self._actions.append([self._next_id, name, round(power * 100)])
         self._next_id += 1
+
+    def set_power(self, power: float) -> None:
+        """마지막 동작의 세기를 고친다. 게임은 글러브가 닿는 순간의 값을 쓴다."""
+        if self._actions:
+            self._actions[-1][2] = round(power * 100)
 
     def send(self, status: str, guard: bool = False, fps: float = 0.0, pose: Optional[list] = None) -> None:
         msg = {"v": VERSION, "sid": self._sid, "st": status, "guard": int(guard),

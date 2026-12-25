@@ -11,6 +11,7 @@ from typing import Optional
 
 import numpy as np
 
+from arm_motion import ArmMotion
 from pose_class_names import POSE_CLASS_NAMES
 
 ATTACKS = ("punch_l", "punch_r", "upper_l", "upper_r")
@@ -26,6 +27,17 @@ PUNCH_BLOCK_AFTER_UPPER = 4   # 어퍼컷을 거두는 팔이 직선 펀치로 �
 OTHER_UPPER_BLOCK = 6         # 어퍼컷 직후 반대손 어퍼컷 금지 (프레임)
 UPPER_MOTION_MIN = 0.0020     # 멈춰 있는 준비 자세를 어퍼컷으로 보지 않게
 UPPER_L_MOTION_RELAX = 0.65
+# 모델이 "이 팔이 공격 중"인 건 확신하는데 펀치와 어퍼컷 사이에서 망설일 때는 손의 높이와 움직임으로 정한다
+BLEND_MASS = 0.85             # 같은 팔의 펀치 + 어퍼컷 확률
+BLEND_NONE_MAX = 0.10
+BLEND_MOVED = 0.3             # 손목이 이만큼은 실제로 움직였어야 한다 (어깨 너비)
+BLEND_FRAMES = 3              # 이어져야 하는 프레임
+BLEND_UPPER_HEIGHT = -0.4     # 손목이 어깨보다 이만큼 위이고
+BLEND_UPPER_RAISED = 0.8      # 이만큼 올라왔으면 어퍼컷
+BLEND_UPPER_MIN = 0.20
+BLEND_PUNCH_HEIGHT = -0.2     # 이보다 아래이고 어퍼컷 확률이 낮으면 펀치
+BLEND_PUNCH_MIN = 0.60
+BLEND_OTHER_MAX = 0.15
 LOST_RESET_FRAMES = 15        # 사람을 이만큼 놓치면 가드를 풀고 처음부터
 
 
@@ -63,6 +75,8 @@ class ActionDecider:
         self._ema: Optional[np.ndarray] = None
         self._active: Optional[int] = None
         self._lost = 0
+        self._blend: Optional[int] = None
+        self._blend_n = 0
         self._cand = ""
         self._cand_n = 0
         self._not_guard_n = 0
@@ -76,21 +90,22 @@ class ActionDecider:
         """이번 프레임에 사람이 안 잡혔다. 잠깐이면 직전 동작을 유지한다(뻗은 팔이 두 번 나가지 않게)."""
         self._ema = None
         self._active = None
+        self._blend_n = 0
         self._lost += 1
         if self._lost == LOST_RESET_FRAMES:
             self.reset()
             self._lost = LOST_RESET_FRAMES
 
-    def step(self, probs: Optional[np.ndarray], motion: float, now: float, in_zone: bool = True) -> Optional[str]:
+    def step(self, probs: Optional[np.ndarray], arms: ArmMotion, now: float, in_zone: bool = True) -> Optional[str]:
         """이번 프레임에 게임으로 보낼 공격/스쿼트. 가드는 self.guarding으로 읽는다.
         probs가 None이면 직전 판정을 그대로 쓴다."""
         self._frame += 1
         if probs is not None:
             self._lost = 0
-            self.label = self._classify(probs)
+            self.label = self._classify(self._settle(probs, arms))
         label = self.label
         self._count(label, probs is not None)
-        action = self._decide(label, motion, now)
+        action = self._decide(label, arms.jitter, now)
         if action is None or not in_zone:
             return None
         self._last_action_time = now
@@ -104,6 +119,27 @@ class ActionDecider:
         return action
 
     # ── 확률 → 라벨 ──
+
+    def _settle(self, p: np.ndarray, arms: ArmMotion) -> np.ndarray:
+        """펀치와 어퍼컷 사이에서 갈린 확률을 한쪽으로 모은다. 해당하지 않으면 그대로 돌려준다."""
+        j = 0 if p[2] + p[4] >= p[3] + p[5] else 1
+        side, punch, upper = "lr"[j], 2 + j, 4 + j
+        mass = p[punch] + p[upper]
+        pick = None
+        if mass >= BLEND_MASS and p[0] <= BLEND_NONE_MAX and arms.moved(side) >= BLEND_MOVED:
+            y = arms.height(side)
+            if y <= BLEND_UPPER_HEIGHT and arms.raised(side) >= BLEND_UPPER_RAISED and p[upper] >= BLEND_UPPER_MIN:
+                pick = upper
+            elif y >= BLEND_PUNCH_HEIGHT and p[punch] >= BLEND_PUNCH_MIN and p[upper] <= BLEND_OTHER_MAX:
+                pick = punch
+        self._blend_n = self._blend_n + 1 if pick is not None and pick == self._blend else int(pick is not None)
+        self._blend = pick
+        if pick is None or self._blend_n < BLEND_FRAMES:
+            return p
+        p = p.copy()
+        p[punch] = p[upper] = 0.0
+        p[pick] = 1.0
+        return p
 
     def _need(self, i: int) -> float:
         name = POSE_CLASS_NAMES[i]

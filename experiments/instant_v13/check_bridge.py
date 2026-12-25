@@ -10,8 +10,9 @@ sys.dont_write_bytecode = True
 import numpy as np
 
 
-def run_bridge(records, model, sensitivity="normal"):
-    """records: [(t, 'a'|'c', 99개 좌표|None[, 화면 가로 위치])] → [(t, 동작)]. 가드는 guard / guard_end로 나온다."""
+def run_bridge(records, model, sensitivity="normal", powers=None):
+    """records: [(t, 'a'|'c', 99개 좌표|None[, 화면 가로 위치])] → [(t, 동작)]. 가드는 guard / guard_end로 나온다.
+    powers에 목록을 주면 공격마다 (이름, 내보낼 때 세기, 두 프레임 뒤 고친 세기)를 담는다."""
     import webcam_bridge as W
     rec = W.Recognizer(W.PoseModel(model), sensitivity); out = []; g = False
     for t, k, d, *cx in records:
@@ -21,6 +22,11 @@ def run_bridge(records, model, sensitivity="normal"):
         a = rec.step(poses, t)
         if rec.decider.guarding != g:
             g = not g; out.append((t, "guard" if g else "guard_end"))
+        if powers is not None:
+            if rec.power_changed and powers:
+                powers[-1][2] = rec.power.value
+            if a in W.ATTACKS:
+                powers.append([a, rec.power.value, rec.power.value])
         if a: out.append((t, a))
     return out
 

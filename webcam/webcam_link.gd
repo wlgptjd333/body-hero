@@ -2,7 +2,7 @@ extends Node
 ## 웹캠 동작 인식 프로그램(tools/webcam_bridge.py)을 켜고, 꺼지면 다시 켜고, 결과를 받아 알린다.
 ## 씬이 바뀌거나 일시정지해도 계속 돈다. 일시정지 중의 동작을 쓸지는 받는 쪽이 정한다.
 
-signal action(name: String)
+signal action(name: String, id: int)
 signal guard_changed(on: bool)
 signal status_changed
 
@@ -66,6 +66,11 @@ func _exit_tree() -> void:
 
 func status_text() -> String:
 	return STATUS_TEXT.get(status, status)
+
+
+## 동작의 세기 (평소 = 1.0). 키보드 동작(번호 0)은 늘 1.0.
+func power(id: int) -> float:
+	return _reader.power(id) if id > 0 else 1.0
 
 
 ## 어깨에서 본 손의 위치 (어깨 너비 = 1, 오른쪽·아래가 +). 안 보이면 null.
@@ -184,8 +189,8 @@ func _receive(bytes: PackedByteArray) -> void:
 		_crashes = 0
 	if guard != was_guarding:
 		guard_changed.emit(guard)
-	for a: String in actions:
-		action.emit(a)
+	for a: Array in actions:
+		action.emit(a[1], a[0])
 
 
 func _watch_process(delta: float) -> void:

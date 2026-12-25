@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from action_decider import SENSITIVITIES, ActionDecider  # noqa: E402
+from arm_motion import SHOULDER, WRIST, ArmMotion, PowerMeter  # noqa: E402
 from game_link import GameLink  # noqa: E402
 from player_tracker import PlayerTracker  # noqa: E402
 from pose_class_names import POSE_CLASS_NAMES  # noqa: E402
@@ -29,6 +30,31 @@ def probs(name, p=0.99):
     return v
 
 
+def pose(side="l", height=1.3, reach=0.0):
+    """때리는 손목이 어깨에서 height만큼 아래(음수면 위), 옆으로 reach인 자세"""
+    v = np.zeros((33, 3))
+    v[WRIST["l"], 1] = v[WRIST["r"], 1] = 1.3
+    v[WRIST[side], :2] = v[SHOULDER[side], :2] + (reach, height)
+    return v.reshape(99)
+
+
+class Arms:
+    """움직임만 흉내 낸 ArmMotion"""
+
+    def __init__(self, jitter=0.02, height=1.3, moved=0.0, raised=0.0):
+        self.jitter = jitter
+        self._v = height, moved, raised
+
+    def height(self, side):
+        return self._v[0]
+
+    def moved(self, side):
+        return self._v[1]
+
+    def raised(self, side):
+        return self._v[2]
+
+
 class Player:
     """동작 이름과 프레임 수를 주면 판정기가 낸 동작을 모은다."""
 
@@ -40,7 +66,7 @@ class Player:
         out = []
         for _ in range(frames):
             self.t += DT
-            a = self.d.step(None if name is None else probs(name, p), motion, self.t, in_zone)
+            a = self.d.step(None if name is None else probs(name, p), Arms(motion), self.t, in_zone)
             if a:
                 out.append(a)
         return out
@@ -116,6 +142,90 @@ def person(x, size=0.1):
     return lm
 
 
+def torn(punch, upper):
+    v = np.full(7, (1 - punch - upper) / 5, np.float32)
+    v[2], v[4] = punch, upper
+    return v
+
+
+class TornBetweenPunchAndUppercutTest(unittest.TestCase):
+    """모델이 펀치와 어퍼컷 사이에서 망설이면 손 높이로 정한다"""
+
+    def run_frames(self, p, arms, n=6):
+        d = ActionDecider(SENSITIVITIES["normal"])
+        t = 10.0
+        out = []
+        for i in range(10 + n):
+            t += DT
+            a = d.step(probs("none") if i < 10 else p, Arms() if i < 10 else arms, t)
+            if a:
+                out.append(a)
+        return out
+
+    def test_hand_above_shoulder_is_an_uppercut(self):
+        self.assertEqual(self.run_frames(torn(0.6, 0.35), Arms(height=-0.6, moved=1.6, raised=1.6)), ["upper_l"])
+
+    def test_hand_below_shoulder_is_a_punch(self):
+        self.assertEqual(self.run_frames(torn(0.8, 0.12), Arms(height=0.2, moved=1.0, raised=1.0)), ["punch_l"])
+
+    def test_arm_that_did_not_move_is_ignored(self):
+        self.assertEqual(self.run_frames(torn(0.6, 0.35), Arms(height=-0.6)), [])
+
+    def test_two_frames_are_not_enough(self):
+        self.assertEqual(self.run_frames(torn(0.6, 0.35), Arms(height=-0.6, moved=1.6, raised=1.6), 2), [])
+
+
+class PowerTest(unittest.TestCase):
+    def punch(self, meter, arms, speed, t):
+        """손목을 speed(어깨 너비/초)로 뻗고, 판정이 난 뒤 두 프레임까지의 세기를 돌려준다"""
+        y = 1.3
+        for i in range(20):
+            arms.update(pose(height=1.3), t + i * DT)
+        for i in range(4):
+            y -= speed * DT
+            arms.update(pose(height=y), t + (20 + i) * DT)
+        meter.start("punch_l")
+        for i in range(3):
+            arms.update(pose(height=y), t + (24 + i) * DT)
+            meter.refine()
+        return meter.value
+
+    def test_faster_is_stronger(self):
+        got = []
+        for speed in (3.0, 6.3, 11.0):
+            arms = ArmMotion()
+            got.append(self.punch(PowerMeter(arms), arms, speed, 10.0))
+        self.assertLess(got[0], 0.6)
+        self.assertAlmostEqual(got[1], 1.0, delta=0.1)
+        self.assertGreater(got[2], 1.5)
+
+    def test_learns_what_is_usual_for_this_player(self):
+        arms = ArmMotion()
+        m = PowerMeter(arms)
+        got = [self.punch(m, arms, 4.0, 10.0 + 2 * i) for i in range(24)]
+        self.assertLess(got[0], 0.75)
+        self.assertGreater(got[-1], 0.85)
+
+    def test_usual_cannot_be_lowered_without_limit(self):
+        arms = ArmMotion()
+        m = PowerMeter(arms)
+        for i in range(40):
+            self.punch(m, arms, 1.0, 10.0 + 2 * i)
+        self.assertGreaterEqual(m.usual("punch"), 6.3 / 1.8 - 1e-6)
+
+    def test_speed_after_the_decision_still_counts(self):
+        arms = ArmMotion()
+        m = PowerMeter(arms)
+        for i in range(10):
+            arms.update(pose(height=1.3), 10.0 + i * DT)
+        first = m.start("punch_l")
+        arms.update(pose(height=0.9), 10.0 + 10 * DT)
+        self.assertTrue(m.refine())
+        self.assertGreater(m.value, first)
+        m.refine()
+        self.assertFalse(m.refine())
+
+
 class TrackerTest(unittest.TestCase):
     def test_follows_the_same_person_when_order_changes(self):
         t = PlayerTracker()
@@ -157,13 +267,19 @@ class LinkTest(unittest.TestCase):
         self.link.send("ready", True, 29.97, [1, 2])
         d = json.loads(self.game.recv(2048))
         self.assertEqual({k: d[k] for k in ("v", "st", "guard", "act", "fps", "pose")},
-                         {"v": 2, "st": "ready", "guard": 1, "act": [], "fps": 30.0, "pose": [1, 2]})
+                         {"v": 3, "st": "ready", "guard": 1, "act": [], "fps": 30.0, "pose": [1, 2]})
 
     def test_last_four_actions_are_repeated(self):
         for i in range(6):
             self.link.add_action("punch_l")
         self.link.send("ready")
         self.assertEqual([a[0] for a in json.loads(self.game.recv(2048))["act"]], [3, 4, 5, 6])
+
+    def test_power_of_the_last_action_can_be_corrected(self):
+        self.link.add_action("punch_l", 0.8)
+        self.link.set_power(1.4)
+        self.link.send("ready")
+        self.assertEqual(json.loads(self.game.recv(2048))["act"], [[1, "punch_l", 140]])
 
     def test_notices_when_the_game_is_gone(self):
         self.link.send("ready")
