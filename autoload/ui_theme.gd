@@ -19,7 +19,7 @@ const DISPLAY: Array[String] = ["Title", "Big", "Combo", "Number", "Note", "HudT
 ## 이름: [글자 크기, 색, 외곽선 두께]
 const LABELS := {
 	"Title": [30, C_TEXT, 6], "Section": [19, C_ACCENT, 0], "Caption": [14, C_TEXT_DIM, 0],
-	"HudText": [24, C_TEXT, 6], "BarText": [17, Color(0.05, 0.03, 0.06), 0], "Big": [54, C_TEXT, 12], "Combo": [40, C_WARN, 8],
+	"HudText": [24, C_TEXT, 6], "BarText": [18, C_TEXT, 4], "Big": [54, C_TEXT, 12], "Combo": [40, C_WARN, 8],
 	"Number": [46, C_TEXT, 10], "Note": [28, C_TEXT, 8],
 }
 const BARS := {"EnemyBar": Color(0.95, 0.2, 0.27), "ChipBar": Color(1.0, 0.93, 0.75), "HpBar": Color(0.2, 0.85, 0.45), "StaminaBar": Color(1.0, 0.7, 0.18)}
