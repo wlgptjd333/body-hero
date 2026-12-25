@@ -22,6 +22,24 @@ func test_counter_uppercut_doubles_damage() -> void:
 	assert_eq(m.land("upper_l", 1.0, true), B.UPPER_DAMAGE * B.COUNTER_DAMAGE_MUL)
 
 
+func test_harder_punches_do_more_damage() -> void:
+	assert_almost_eq(m.land("punch_l", 1.0, false, m.Power.WEAK), B.PUNCH_DAMAGE * B.WEAK_DAMAGE_MUL, 0.001)
+	assert_almost_eq(m.land("punch_l", 1.0, false, m.Power.STRONG), B.PUNCH_DAMAGE * B.STRONG_DAMAGE_MUL, 0.001)
+	assert_eq(m.strong_hits, 1)
+
+
+func test_speed_becomes_three_levels() -> void:
+	assert_eq([0.4, 1.0, 2.0].map(m.power_of), [m.Power.WEAK, m.Power.NORMAL, m.Power.STRONG])
+
+
+func test_heavy_attack_goes_through_guard_but_not_perfect_guard() -> void:
+	m.set_guard(true)
+	assert_eq(m.take_hit(40.0, true), m.Defense.PERFECT)
+	m.tick(1.0)
+	assert_eq(m.take_hit(40.0, true), m.Defense.GUARD)
+	assert_almost_eq(m.max_hp - m.hp, 40.0 * (1.0 - B.GUARD_REDUCTION * B.HEAVY_GUARD_REDUCTION_MUL), 0.001)
+
+
 func test_combo_raises_damage_every_ten_hits() -> void:
 	for i: int in 10:
 		m.land("punch_l", 1.0)

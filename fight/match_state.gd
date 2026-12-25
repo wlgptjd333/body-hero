@@ -7,6 +7,7 @@ signal combo_changed
 
 const B := preload("res://state/balance.gd")
 
+enum Power { WEAK, NORMAL, STRONG }
 enum Defense { HIT, GUARD, PERFECT, DODGE, SHIELD }
 
 ## 상점 소모품과 보스전 선택 버프가 바꾸는 값
@@ -26,6 +27,7 @@ var guarding := false
 var combo := 0
 var max_combo := 0
 var damage_taken := 0.0
+var strong_hits := 0
 var elapsed := 0.0
 
 var _guard_at := -99.0
@@ -83,14 +85,21 @@ func spend_attack(action: String) -> float:
 
 
 ## 맞힌 공격의 피해. 콤보를 하나 올린다.
-func land(action: String, strength: float, counter: bool = false) -> float:
+func land(action: String, strength: float, counter: bool = false, power: Power = Power.NORMAL) -> float:
 	var upper := action.begins_with("upper")
 	var dmg := (B.UPPER_DAMAGE if upper else B.PUNCH_DAMAGE) * strength * damage_mul * combo_mul()
+	dmg *= [B.WEAK_DAMAGE_MUL, 1.0, B.STRONG_DAMAGE_MUL][power]
+	strong_hits += int(power == Power.STRONG)
 	combo += 1
 	max_combo = maxi(max_combo, combo)
 	_combo_left = combo_keep
 	combo_changed.emit()
 	return dmg * (B.COUNTER_DAMAGE_MUL if counter else 1.0)
+
+
+## 손목 속도(평소 = 1.0)를 세 단계로.
+static func power_of(speed: float) -> Power:
+	return Power.WEAK if speed < B.WEAK_BELOW else Power.STRONG if speed >= B.STRONG_ABOVE else Power.NORMAL
 
 
 func combo_mul() -> float:
@@ -123,14 +132,14 @@ func squat() -> bool:
 
 
 ## 적의 공격이 닿았다. 어떻게 막았는지(Defense) 돌려준다.
-func take_hit(damage: float) -> Defense:
+func take_hit(damage: float, heavy: bool = false) -> Defense:
 	if elapsed < _dodge_until:
 		return Defense.DODGE
 	if guarding:
 		_add_stamina(B.GUARD_STAMINA)
 		if elapsed - _guard_at <= B.PERFECT_GUARD_SEC:
 			return Defense.PERFECT
-		_lose_hp(damage * (1.0 - guard_reduction))
+		_lose_hp(damage * (1.0 - guard_reduction * (B.HEAVY_GUARD_REDUCTION_MUL if heavy else 1.0)))
 		return Defense.GUARD
 	if shields > 0:
 		shields -= 1
