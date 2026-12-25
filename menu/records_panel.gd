@@ -16,7 +16,7 @@ func _build(box: VBoxContainer) -> void:
 	for i: int in TABS.size():
 		var b := UITheme.button(TABS[i], func() -> void:
 			_tab = i
-			refresh.call_deferred(), "PrimaryButton" if i == _tab else "")
+			refresh.call_deferred(), "ChosenButton" if i == _tab else "")
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		tabs.append(b)
 	box.add_child(UITheme.row(tabs))

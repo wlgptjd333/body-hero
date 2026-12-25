@@ -14,6 +14,7 @@ sprites = "res://assets/textures/characters/enemies/burger"
 enemy_position = Vector2(576, 280)
 enemy_scale = 1.02
 fist = Vector2(-147, 59)
+feet = 165.0
 hp = 180.0
 damage = 0.0
 moves = {"hit": 2, "double": 1, "triple": 1, "feint": 1, "heavy": 1}

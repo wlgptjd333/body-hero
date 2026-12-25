@@ -2,6 +2,7 @@ extends Node2D
 ## 적: 쉬기 → (예고 → 타격)을 한 번에서 세 번 → 쉬기, 사이사이 피하기. 보스는 체력 절반에서 분노한다.
 ## 맞는 동안에도 공격 시계는 계속 가므로 연타만으로 적을 묶어 둘 수 없다. 묶으려면 어퍼컷으로 끊어야 한다.
 
+signal landed        ## 등장하면서 바닥에 닿았다
 signal attack_started(windup: float, heavy: bool, side: float)
 signal attack_landed(damage: float, heavy: bool)
 signal staggered
@@ -13,6 +14,7 @@ enum State { INTRO, IDLE, WINDUP, RECOVER, EVADE, STAGGER, RAGE, DEAD }
 
 const B := preload("res://state/balance.gd")
 const RIM := preload("res://fight/rim.gdshader")
+const Shadow := preload("res://fight/shadow.gd")
 const EVADE_SHIFT := 110.0
 const HIT_POSE_SEC := 0.16
 const RECOVER_SEC := 0.35
@@ -21,6 +23,7 @@ const MIN_WINDUP := 0.42       ## 아무리 빠른 공격도 이만큼은 예고
 const RAGE_SEC := 1.2
 const RAGE_DELAY_MUL := 0.6
 const INTRO_SEC := 0.7
+const DROP_FROM := 640.0       ## 등장할 때 떨어지는 높이. 화면 밖이다
 const IDLE_FPS := 5.0
 ## 공격 종류: [[예고 시간 배율, 피해 배율], ...]. 피해 0은 때리는 척만 한다
 const MOVES := {
@@ -46,6 +49,7 @@ var max_hp := 100.0
 var hp := 100.0
 var state := State.INTRO
 var raged := false
+var waiting := false      ## 경기 시작 전이라 때리지도 피하지도 않는다
 var rng := RandomNumberGenerator.new()
 
 var _damage := 0.0
@@ -68,10 +72,13 @@ var _move: Tween          ## 몸 전체의 위치
 var _pose: Tween          ## 그림의 크기·기울기
 var _glow: Tween
 
+var _shadow := Shadow.new()
+
 @onready var sprite: AnimatedSprite2D = $Sprite
 
 
-func setup(p_config: StageConfig, difficulty: String) -> void:
+## delay초 뒤에 등장한다.
+func setup(p_config: StageConfig, difficulty: String, delay: float = 0.0) -> void:
 	config = p_config
 	var d: Dictionary = B.DIFFICULTY[difficulty]
 	max_hp = config.hp * d["hp"]
@@ -80,14 +87,17 @@ func setup(p_config: StageConfig, difficulty: String) -> void:
 	_home = config.enemy_position
 	_size = Vector2.ONE * config.enemy_scale
 	position = _home
-	sprite.sprite_frames = _build_frames(config.sprites)
+	sprite.sprite_frames = build_frames(config.sprites)
 	var m := ShaderMaterial.new()
 	m.shader = RIM
 	sprite.material = m
-	revive()
+	if _shadow.get_parent() == null:
+		add_child(_shadow)
+		move_child(_shadow, 0)
+	revive(delay)
 
 
-func revive() -> void:
+func revive(delay: float = 0.0) -> void:
 	hp = max_hp
 	raged = false
 	_hit_left = 0.0
@@ -98,14 +108,17 @@ func revive() -> void:
 	sprite.flip_h = false
 	hp_changed.emit()
 	state = State.INTRO
-	_left = INTRO_SEC
+	_left = INTRO_SEC + delay
 	_play("intro" if sprite.sprite_frames.has_animation("intro") else "idle", INTRO_SEC)
-	position = _home + Vector2(0, -260)
-	_move_to(_home, INTRO_SEC * 0.45, Tween.TRANS_QUAD, Tween.EASE_IN)
+	position = _home + Vector2(0, -DROP_FROM)
+	_move = _fresh(_move)
+	_move.tween_interval(delay)
+	_move.tween_property(self, "position", _home, INTRO_SEC * 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_move.tween_callback(landed.emit)
 	# 떨어져서 납작해졌다가 돌아온다
 	var t := _new_pose()
 	sprite.scale = _size * Vector2(0.92, 1.1)
-	t.tween_interval(INTRO_SEC * 0.45)
+	t.tween_interval(delay + INTRO_SEC * 0.45)
 	t.tween_property(sprite, "scale", _size * Vector2(1.16, 0.82), 0.05)
 	t.tween_property(sprite, "scale", _size, INTRO_SEC * 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
@@ -213,6 +226,9 @@ func _rage() -> void:
 # ── 매 프레임 ──
 
 func _process(delta: float) -> void:
+	if config:
+		_shadow.lift = maxf(0.0, _home.y - position.y)
+		_shadow.position.y = config.feet * _size.y + _home.y - position.y
 	if state == State.DEAD or config == null:
 		return
 	_clock += delta
@@ -224,6 +240,8 @@ func _process(delta: float) -> void:
 	match state:
 		State.IDLE:
 			sprite.position.y = sin(_clock * 3.4) * 4.0
+			if waiting:
+				return
 			_attack_left -= delta
 			_evade_left -= delta
 			if _attack_left <= 0.0:
@@ -391,7 +409,8 @@ func _play(anim: String, sec: float = 0.0) -> void:
 	sprite.play(anim, 1.0 if sec <= 0.0 else f.get_frame_count(anim) / sec / f.get_animation_speed(anim))
 
 
-static func _build_frames(dir: String) -> SpriteFrames:
+## 폴더의 그림을 이름으로 모은다. 첫 화면도 쓴다.
+static func build_frames(dir: String) -> SpriteFrames:
 	var f := SpriteFrames.new()
 	f.remove_animation("default")
 	var files := {"idle": "idle", "hit": "hit", "uhit": "uhit", "ko": "ko", "attack": "punch_l", "intro": "intro", "rage": "rage", "special": "special"}

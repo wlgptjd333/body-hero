@@ -68,6 +68,18 @@ func _hp() -> float:
 	return f._enemy.hp
 
 
+func test_enemy_lands_during_the_countdown_and_waits() -> void:
+	GameState.stage_id = "stage_2"
+	f = load("res://fight/fight.tscn").instantiate()
+	add_child_autofree(f)
+	await wait_seconds(1.8)
+	assert_eq(f.phase, f.Phase.READY)
+	assert_almost_eq(f._enemy.position.y, f.config.enemy_position.y, 1.0, "카운트다운 중에 이미 바닥에 서 있다")
+	f._enemy._attack_left = 0.0
+	await wait_physics_frames(5)
+	assert_eq(f._enemy.state, f._enemy.State.IDLE, "시작 전에는 때리지 않는다")
+
+
 func test_keyboard_punch_hits_the_enemy() -> void:
 	await _open()
 	_key("punch_left")
@@ -183,7 +195,13 @@ func test_win_gives_reward_once_and_opens_result() -> void:
 	assert_eq(GameState.growth.sweat, 1)
 	assert_gt(int(GameState.stages.stars["stage_1"]), 0)
 	assert_true(GameState.achievements.done["no_damage"])
-	assert_string_contains(f._overlay._title.text, "승리")
+	assert_eq(f._overlay._title.text, "승리")
+	await wait_physics_frames(2)
+	for b: Button in f._overlay._buttons.get_children():
+		assert_true(f.get_viewport_rect().encloses(b.get_global_rect()), "단추가 화면 안에 있다: %s" % b.text)
+	assert_eq(f._overlay._stars.get_child_count(), 3)
+	assert_eq(f._overlay._stars.get_children().filter(func(l: Label) -> bool: return l.theme_type_variation == "Star").size(),
+		int(GameState.stages.stars["stage_1"]), "받은 별만 노랗다")
 
 
 func test_loss_records_no_clear() -> void:
@@ -191,6 +209,7 @@ func test_loss_records_no_clear() -> void:
 	f._enemy.attack_landed.emit(999.0, false)
 	await wait_until(func() -> bool: return f._overlay.visible, 2.0)
 	assert_eq(f._overlay._title.text, "패배")
+	assert_false(f._overlay._stars.visible)
 	assert_eq(GameState.stages.record("stage_1")["best_time"], -1.0)
 	assert_eq(GameState.growth.sweat, 0)
 

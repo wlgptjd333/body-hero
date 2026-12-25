@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = "stage_3"
-title = "Stage 3"
+title = "스테이지 3"
 monster = "감자튀김"
 description = "세 번까지 이어 때린다. 첫 공격을 완벽하게 막거나 어퍼컷으로 끊으면 나머지도 멈춘다."
 background = ExtResource("2")
@@ -14,6 +14,7 @@ sprites = "res://assets/textures/characters/enemies/fries"
 enemy_position = Vector2(576, 255)
 enemy_scale = 0.88
 fist = Vector2(-123, -59)
+feet = 234.0
 hp = 250.0
 damage = 26.0
 moves = {"hit": 2, "double": 1, "triple": 2}

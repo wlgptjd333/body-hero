@@ -12,6 +12,8 @@ var _shake_sec := 1.0
 var _hitstop_until := 0
 var _slow_until := 0
 var _zoom: Tween
+var _curtain := Polygon2D.new()   ## 화면이 바뀔 때 비스듬히 걷히는 막
+var _curtain_tween: Tween
 
 
 func _ready() -> void:
@@ -21,6 +23,8 @@ func _ready() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.visible = false
 	add_child(_flash)
+	add_child(_curtain)
+	_curtain.hide()
 
 
 func _process(delta: float) -> void:
@@ -81,6 +85,22 @@ func zoom(amount: float, sec: float = 0.2) -> void:
 	cam.zoom = Vector2.ONE * (1.0 + amount)
 	_zoom = cam.create_tween()
 	_zoom.tween_property(cam, "zoom", Vector2.ONE, sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## 새 화면이 비스듬히 걷히며 나타난다. 화면의 _ready에서 부른다. 입력은 막지 않는다.
+func wipe(sec: float = 0.4) -> void:
+	var view := get_viewport().get_visible_rect().size
+	var lean := view.y * 0.35
+	_curtain.color = Color(0.03, 0.02, 0.05)
+	_curtain.polygon = PackedVector2Array([Vector2(-lean, 0), Vector2(view.x + lean, 0), Vector2(view.x + lean, view.y), Vector2(-lean * 2.0, view.y)])
+	_curtain.position = Vector2.ZERO
+	_curtain.show()
+	if _curtain_tween:
+		_curtain_tween.kill()
+	_curtain_tween = create_tween().set_ignore_time_scale()
+	_curtain_tween.tween_interval(0.05)
+	_curtain_tween.tween_property(_curtain, "position:x", view.x + lean * 2.0, sec).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_curtain_tween.tween_callback(_curtain.hide)
 
 
 func flash(color: Color, sec: float, alpha: float = 0.35) -> void:

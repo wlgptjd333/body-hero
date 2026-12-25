@@ -35,7 +35,7 @@ func _item(id: String, note: String = "") -> void:
 	var b: Button
 	if shop.owned.get(id, false):
 		var on: bool = shop.equipped[item["kind"]] == id
-		b = UITheme.button("해제" if on else "장착", _do.bind(shop.equip.bind(item["kind"], "" if on else id)), "PrimaryButton" if on else "")
+		b = UITheme.button("해제" if on else "장착", _do.bind(shop.equip.bind(item["kind"], "" if on else id)), "ChosenButton" if on else "")
 	else:
 		b = UITheme.button("구매 (%d)" % item["price"], _do.bind(shop.buy.bind(id, GameState.growth)))
 		b.disabled = GameState.growth.sweat < item["price"]

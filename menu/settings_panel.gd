@@ -78,7 +78,7 @@ func _build(box: VBoxContainer) -> void:
 func _check(on: bool, on_toggle: Callable) -> Button:
 	var b := UITheme.button("켜짐" if on else "꺼짐", func() -> void:
 		on_toggle.call(not on)
-		refresh.call_deferred(), "PrimaryButton" if on else "")
+		refresh.call_deferred(), "ChosenButton" if on else "")
 	b.custom_minimum_size.x = 110
 	return b
 

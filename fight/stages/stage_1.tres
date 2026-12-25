@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = "stage_1"
-title = "Stage 1"
+title = "스테이지 1"
 monster = "불고기 버거"
 description = "천천히 한 방씩 때린다. 가끔 나오는 강한 공격(붉은 고리)은 가드로 다 막히지 않으니 앉거나 어퍼컷으로 끊자."
 background = ExtResource("2")
@@ -14,6 +14,7 @@ sprites = "res://assets/textures/characters/enemies/burger"
 enemy_position = Vector2(576, 280)
 enemy_scale = 1.02
 fist = Vector2(-147, 59)
+feet = 165.0
 hp = 180.0
 damage = 20.0
 moves = {"hit": 4, "heavy": 1}

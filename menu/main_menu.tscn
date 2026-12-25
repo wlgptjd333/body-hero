@@ -4,6 +4,13 @@
 [ext_resource type="Texture2D" uid="uid://dc0x0mloma5ti" path="res://assets/textures/bg/bg_bodyhero_main_menu.png" id="2"]
 [ext_resource type="AudioStream" uid="uid://6cofng8l0u0c" path="res://assets/audio/bgm/Pixel_Punch_Frenzy.ogg" id="3"]
 [ext_resource type="Script" path="res://webcam/pose_view.gd" id="4"]
+[ext_resource type="Script" path="res://fight/shadow.gd" id="5"]
+
+[sub_resource type="Gradient" id="1"]
+colors = PackedColorArray(0.02, 0.01, 0.04, 0.92, 0.02, 0.01, 0.04, 0)
+
+[sub_resource type="GradientTexture2D" id="2"]
+gradient = SubResource("1")
 
 [node name="MainMenu" type="Control"]
 anchor_right = 1.0
@@ -23,29 +30,94 @@ volume_db = -8.0
 autoplay = true
 bus = &"Music"
 
-[node name="Today" type="PanelContainer" parent="."]
-theme_type_variation = &"SoftPanel"
+[node name="Shade" type="TextureRect" parent="."]
+mouse_filter = 2
+texture = SubResource("2")
+expand_mode = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 620.0
+offset_bottom = 0.0
+
+[node name="Shadow" type="Node2D" parent="."]
+script = ExtResource("5")
+
+[node name="Enemy" type="AnimatedSprite2D" parent="."]
+position = Vector2(590, 330)
+scale = Vector2(0.9, 0.9)
+
+[node name="Next" type="Label" parent="."]
+theme_type_variation = &"Combo"
+horizontal_alignment = 1
 anchor_left = 0.0
 anchor_top = 0.0
 anchor_right = 0.0
 anchor_bottom = 0.0
-offset_left = 28.0
+offset_left = 440.0
+offset_top = 552.0
+offset_right = 740.0
+offset_bottom = 598.0
+
+[node name="NextStars" type="Label" parent="."]
+theme_type_variation = &"Section"
+horizontal_alignment = 1
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 440.0
+offset_top = 596.0
+offset_right = 740.0
+offset_bottom = 630.0
+
+[node name="Logo" type="Label" parent="."]
+theme_type_variation = &"Logo"
+text = "BODY"
+anchor_left = 0.0
+anchor_top = 0.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 44.0
+offset_top = 18.0
+offset_right = 560.0
+offset_bottom = 120.0
+
+[node name="Logo2" type="Label" parent="."]
+theme_type_variation = &"Logo"
+theme_override_colors/font_color = Color(1, 0.76, 0.18, 1)
+text = "HERO"
+offset_left = 312.0
+offset_top = 18.0
+offset_right = 640.0
+offset_bottom = 120.0
+
+[node name="Today" type="PanelContainer" parent="."]
+theme_type_variation = &"SoftPanel"
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -298.0
 offset_top = 28.0
-offset_right = 358.0
-offset_bottom = 430.0
+offset_right = -28.0
+offset_bottom = 0.0
 
 [node name="Box" type="VBoxContainer" parent="Today"]
 
 [node name="Webcam" type="Control" parent="."]
 mouse_filter = 2
 script = ExtResource("4")
-anchor_left = 0.0
+anchor_left = 1.0
 anchor_top = 1.0
-anchor_right = 0.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 28.0
+offset_left = -188.0
 offset_top = -180.0
-offset_right = 188.0
+offset_right = -28.0
 offset_bottom = -28.0
 
 [node name="Status" type="Label" parent="Webcam"]
@@ -58,18 +130,17 @@ anchor_right = 0.0
 anchor_bottom = 0.0
 offset_left = 0.0
 offset_top = 122.0
-offset_right = 300.0
+offset_right = 160.0
 offset_bottom = 152.0
 
 [node name="Menu" type="VBoxContainer" parent="."]
-alignment = 2
-anchor_left = 1.0
+anchor_left = 0.0
 anchor_top = 0.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -268.0
-offset_top = 28.0
-offset_right = -28.0
-offset_bottom = -28.0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 44.0
+offset_top = 136.0
+offset_right = 314.0
+offset_bottom = 628.0
 
 [node name="PopupLayer" type="CanvasLayer" parent="."]

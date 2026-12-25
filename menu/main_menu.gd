@@ -1,32 +1,58 @@
 extends Control
-## 첫 화면: 오늘의 운동과 도전 과제, 메뉴.
+## 첫 화면: 왼쪽에 제목과 메뉴, 가운데에 다음 상대, 오른쪽에 오늘의 운동.
 
 const Popup_ := preload("res://menu/popup.gd")
+const Enemy := preload("res://fight/enemy.gd")
 const PANELS := {
-	"스테이지 선택": preload("res://menu/stage_select.gd"),
+	"상대 고르기": preload("res://menu/stage_select.gd"),
 	"상점": preload("res://menu/shop_panel.gd"),
 	"기록": preload("res://menu/records_panel.gd"),
 	"게임 방법": preload("res://menu/how_to_play_panel.gd"),
 	"설정": preload("res://menu/settings_panel.gd"),
 }
 
+const FRONT: Array[String] = ["Shade", "Shadow", "Enemy", "Next", "NextStars", "Logo", "Logo2", "Menu", "Today", "Webcam"]
+
+var _clock := 0.0
+
 @onready var _menu: VBoxContainer = $Menu
 @onready var _today: VBoxContainer = $Today/Box
+@onready var _enemy: AnimatedSprite2D = $Enemy
+@onready var _enemy_y: float = $Enemy.position.y
 
 
 func _ready() -> void:
 	WebcamLink.ensure_started()
+	ScreenFx.wipe()
 	var s := GameState.stages
-	var start := UITheme.button("이어서 싸우기\n%s" % s.config(s.last_played).monster, GameState.start_fight.bind(s.last_played), "PrimaryButton")
-	start.custom_minimum_size.y = 76
+	var next: StageConfig = s.config(s.last_played)
+	var start := UITheme.button("싸우기", GameState.start_fight.bind(s.last_played), "PrimaryButton")
+	start.custom_minimum_size.y = 62
 	_menu.add_child(start)
 	for name: String in PANELS:
-		_menu.add_child(UITheme.button(name, _open.bind(PANELS[name])))
-		if name == "스테이지 선택":
-			_menu.add_child(UITheme.button("훈련", GameState.start_fight.bind(s.TRAINING)))
-	_menu.add_child(UITheme.button("끝내기", _quit))
+		_item(name, _open.bind(PANELS[name]))
+		if name == "상대 고르기":
+			_item("훈련", GameState.start_fight.bind(s.TRAINING))
+	_item("끝내기", _quit)
 	start.grab_focus()
+	_enemy.sprite_frames = Enemy.build_frames(next.sprites)
+	_enemy.play("idle")
+	$Shadow.position = _enemy.position + Vector2(0, next.feet * _enemy.scale.y)
+	$Next.text = next.monster
+	$NextStars.text = s.star_text(int(s.stars.get(s.last_played, 0)))
 	_show_today()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	_enemy.position.y = _enemy_y + sin(_clock * 3.0) * 4.0
+
+
+func _item(text: String, on_press: Callable) -> void:
+	var b := UITheme.button(text, on_press, "MenuItem")
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.mouse_entered.connect(b.grab_focus)   # 마우스와 키보드가 서로 다른 줄을 가리키지 않게
+	_menu.add_child(b)
 
 
 func _show_today() -> void:
@@ -35,19 +61,37 @@ func _show_today() -> void:
 		c.queue_free()
 	var w := GameState.workout
 	_today.add_child(UITheme.label("오늘의 운동", "Section"))
-	_today.add_child(UITheme.label("%.0f / %.0f kcal" % [w.today_kcal(), w.goal()]))
-	_today.add_child(Popup_.bar(w.today_kcal(), w.goal()))
+	_goal("%.0f / %.0f kcal" % [w.today_kcal(), w.goal()], w.today_kcal(), w.goal())
 	_today.add_child(UITheme.label("오늘의 도전", "Section"))
 	for c: Dictionary in GameState.daily.list(w.today_kcal()):
-		_today.add_child(UITheme.label("%s%s  (%d/%d)" % ["★ " if c["completed"] else "", c["title"], c["current"], c["target"]]))
-		_today.add_child(Popup_.bar(c["current"], c["target"]))
+		_goal("%s%s" % ["★ " if c["completed"] else "", c["title"]], c["current"], c["target"])
 	_today.add_child(UITheme.label("스웨트 %d" % GameState.growth.sweat, "Section"))
+
+
+func _goal(text: String, value: float, target: float) -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(UITheme.label(text))
+	v.add_child(Popup_.bar(value, target, 0.0, 8.0))
+	_today.add_child(v)
 
 
 func _open(panel: GDScript) -> void:
 	var p: Control = panel.new()
 	$PopupLayer.add_child(p)
-	p.closed.connect(_show_today)
+	# 창 뒤로 글자가 비치지 않게 첫 화면은 배경만 남긴다
+	var from := get_viewport().gui_get_focus_owner()
+	_show_front(false)
+	p.closed.connect(func() -> void:
+		_show_front(true)
+		_show_today()
+		if from:
+			from.grab_focus())
+
+
+func _show_front(on: bool) -> void:
+	for n: String in FRONT:
+		get_node(n).visible = on
 
 
 func _quit() -> void:

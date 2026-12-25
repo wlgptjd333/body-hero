@@ -14,6 +14,7 @@ const CENTER_TOP := Vector2(576, 130)
 const TOAST_AT := Vector2(150, 76)
 const COUNTDOWN_SEC := 3.0
 const RESPAWN_SEC := 1.0
+const ENTER_DELAY := 0.4   ## 화면 막이 걷힌 뒤에 적이 떨어진다
 ## 웹캠 상태가 이 중 하나면 사람이 화면에 들어올 때까지 시작을 기다린다
 const WAIT_STATUS: Array[String] = ["installing", "loading", "no_person", "off_center"]
 const KEYS := {
@@ -50,6 +51,7 @@ var _toast_until := 0
 
 func _ready() -> void:
 	WebcamLink.ensure_started()
+	ScreenFx.wipe()
 	config = Stages.config(GameState.stage_id)
 	_place_background()
 	var g := GameState.growth
@@ -64,8 +66,9 @@ func _ready() -> void:
 	_enemy.attack_landed.connect(_on_enemy_hit)
 	_enemy.enraged.connect(_on_enraged)
 	_enemy.died.connect(_on_enemy_died)
-	_enemy.setup(config, GameState.difficulty)
-	_enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	_enemy.landed.connect(func() -> void: ScreenFx.shake(9.0, 0.22))
+	_enemy.waiting = true
+	_enemy.setup(config, GameState.difficulty, ENTER_DELAY)
 	_hud.pause_pressed.connect(_pause)
 	WebcamLink.action.connect(_on_action)
 	WebcamLink.guard_changed.connect(func(_on: bool) -> void: _update_guard())
@@ -167,7 +170,8 @@ func _wait_ready(delta: float) -> void:
 func _set_phase(p: Phase) -> void:
 	phase = p
 	# 끝났을 때는 KO 그림이 마저 나와야 하므로 적을 멈추지 않는다
-	_enemy.process_mode = Node.PROCESS_MODE_INHERIT if p in [Phase.FIGHT, Phase.OVER] else Node.PROCESS_MODE_DISABLED
+	_enemy.process_mode = Node.PROCESS_MODE_DISABLED if p == Phase.CHOICE else Node.PROCESS_MODE_INHERIT
+	_enemy.waiting = p != Phase.FIGHT
 	_player.enabled = p == Phase.FIGHT
 	if p != Phase.FIGHT:
 		_telegraph.stop()
@@ -324,22 +328,29 @@ func _on_enemy_died() -> void:
 		GameState.achievements.reach("no_damage", 1)
 	var next := GameState.stages.next_id(config.id)
 	var forward := ["다음 스테이지", GameState.start_fight.bind(next)] if next != "" else ["다시 하기", GameState.start_fight.bind(config.id)]
-	_finish("승리  %s" % Stages.star_text(stars), 1.0, forward, "스웨트 +1\n")
+	_finish("승리", 1.0, forward, "스웨트 +1", stars)
 
 
 func _lose() -> void:
 	_set_phase(Phase.OVER)
 	_enemy.process_mode = Node.PROCESS_MODE_DISABLED
-	_finish("패배", 0.6, ["다시 도전", GameState.start_fight.bind(config.id)], "")
+	_finish("패배", 0.6, ["다시 도전", GameState.start_fight.bind(config.id)])
 
 
-func _finish(title: String, wait: float, forward: Array, extra: String) -> void:
+func _finish(title: String, wait: float, forward: Array, reward: String = "", stars: int = 0) -> void:
 	var kcal := GameState.workout.end_session()
 	GameState.daily.add("session")
-	var body := "%s시간 %s   최고 콤보 %d   강타 %d번\n받은 피해 %d   소모 %.1f kcal" % [
-		extra, Stages.time_text(rules.elapsed), rules.max_combo, rules.strong_hits, roundi(rules.damage_taken), kcal]
+	var won := stars > 0
+	var stats := [
+		["시간", Stages.time_text(rules.elapsed), "%d초 안에" % Stages.STAR_TIME_SEC, won and rules.elapsed <= Stages.STAR_TIME_SEC],
+		["최고 콤보", str(rules.max_combo), "%d 이상" % Stages.STAR_COMBO, won and rules.max_combo >= Stages.STAR_COMBO],
+		["받은 피해", str(roundi(rules.damage_taken)), "%d 이하" % Stages.STAR_DAMAGE, won and rules.damage_taken <= Stages.STAR_DAMAGE],
+		["강타", str(rules.strong_hits), "", false],
+		["소모 kcal", "%.1f" % kcal, "", false],
+	]
 	await get_tree().create_timer(wait).timeout
-	_overlay.open(title, body, [forward, ["메뉴로", _quit]])
+	_hud.hide()
+	_overlay.open(title, reward, [forward, ["메뉴로", _quit]], true, {"stars": stars, "stats": stats})
 
 
 # ── 일시정지 ──
