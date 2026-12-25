@@ -2,7 +2,7 @@ extends RefCounted
 ## 웹캠 프로그램이 보낸 UDP 패킷 해석 (형식: docs/udp-protocol.md).
 ## 소켓을 모르므로 바이트만 넣어 테스트할 수 있다.
 
-const VERSION := 2
+const VERSION := 3
 const ACTIONS: Array[String] = ["punch_l", "punch_r", "upper_l", "upper_r", "squat"]
 
 var status := ""
@@ -11,10 +11,16 @@ var fps := 0.0
 var pose := PackedVector2Array()   ## 0~1 화면 좌표. 순서는 webcam_bridge.py의 POSE_POINTS
 
 var _sid := -1
+var _power := {}   ## 최근 동작 번호 -> 세기
 var _last_id := 0
 
 
-## 새로 들어온 동작 목록. 모르는 형식이면 null.
+## 동작의 세기. 이 사람의 평소가 1.0. 보낸 뒤에도 잠깐 고쳐지므로 닿는 순간에 읽는다.
+func power(id: int) -> float:
+	return _power.get(id, 1.0)
+
+
+## 새로 들어온 동작 [[번호, 이름], ...]. 모르는 형식이면 null.
 func read(bytes: PackedByteArray) -> Variant:
 	var json := JSON.new()
 	if json.parse(bytes.get_string_from_utf8()) != OK or not json.data is Dictionary:
@@ -31,14 +37,19 @@ func read(bytes: PackedByteArray) -> Variant:
 	if first:
 		_sid = sid
 		_last_id = 0
-	var fresh: Array[String] = []
+	var fresh := []
+	_power.clear()
 	for a: Variant in d.get("act", []):
-		if not a is Array or a.size() != 2 or int(a[0]) <= _last_id:
+		if not a is Array or a.size() != 3:
 			continue
-		_last_id = int(a[0])
+		var id := int(a[0])
+		_power[id] = clampf(float(a[2]) / 100.0, 0.1, 3.0)
+		if id <= _last_id:
+			continue
+		_last_id = id
 		# 연결되기 전에 했던 동작은 버린다
 		if not first and str(a[1]) in ACTIONS:
-			fresh.append(str(a[1]))
+			fresh.append([id, str(a[1])])
 	return fresh
 
 

@@ -25,7 +25,8 @@ from mediapipe.tasks import python as mp_tasks
 from mediapipe.tasks.python import vision
 from mediapipe.tasks.python.vision.core import image as mp_image
 
-from action_decider import SENSITIVITIES, ActionDecider
+from action_decider import ATTACKS, SENSITIVITIES, ActionDecider
+from arm_motion import ArmMotion, PowerMeter
 from cv_capture import BACKENDS, open_cv_video_capture
 from game_link import GameLink
 from player_tracker import ZONE_MARGIN, PlayerTracker
@@ -94,23 +95,29 @@ class Recognizer:
         self.player = None
         self.flat: Optional[list] = None
         self._window: deque = deque(maxlen=model.seq_len)
-        self._motion = 0.0
+        self.arms = ArmMotion()
+        self.power = PowerMeter(self.arms)
+        self.power_changed = False   # 직전에 보낸 공격의 세기가 이번 프레임에 고쳐졌다
 
     def step(self, poses, now: float) -> Optional[str]:
         self.player = self.tracker.update(poses)
         self.probs = None
         if self.player is not None:
-            flat = normalize_landmarks_flat(self.player)
-            self._motion = float(np.mean(np.abs(np.subtract(flat, self.flat)))) if self._window else 1.0
-            self.flat = flat
-            self._window.append(flat)
+            self.flat = normalize_landmarks_flat(self.player)
+            self.arms.update(self.flat, now)
+            self._window.append(self.flat)
             if len(self._window) == self.model.seq_len:
                 self.probs = self.model.predict(np.asarray([self._window], np.float32))[0]
         elif not self.tracker.anyone:
             self._window.clear()
-            self._motion = 0.0
+            self.arms.clear()
             self.decider.lost()
-        return self.decider.step(self.probs, self._motion, now, self.tracker.in_zone)
+        self.power_changed = self.power.refine()
+        action = self.decider.step(self.probs, self.arms, now, self.tracker.in_zone)
+        if action in ATTACKS:
+            self.power.start(action)
+            self.power_changed = False
+        return action
 
     @property
     def status(self) -> str:
@@ -232,8 +239,10 @@ def run(args, link: GameLink, log: PlayLog) -> int:
             now = time.monotonic()
             times.append(now)
             action = rec.step(poses, now)
+            if rec.power_changed:
+                link.set_power(rec.power.value)
             if action:
-                link.add_action(action)
+                link.add_action(action, rec.power.value if action in ATTACKS else 1.0)
             fps = (len(times) - 1) / (times[-1] - times[0]) if len(times) > 1 and times[-1] > times[0] else 0.0
             link.send(rec.status, rec.decider.guarding and rec.tracker.in_zone, fps, pose_for_game(rec.player) if rec.player is not None else None)
             log.write("f", i)
@@ -243,7 +252,7 @@ def run(args, link: GameLink, log: PlayLog) -> int:
                 log.write("c", i)
             if action:
                 log.write("s", -1, action)
-                print(f"  [동작] {action}", flush=True)
+                print(f"  [동작] {action} 세기 {rec.power.value:.2f}", flush=True)
             if args.preview:
                 draw_preview(small, rec, args.debug)
                 cv2.imshow(WINDOW, small)
