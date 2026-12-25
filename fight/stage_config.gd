@@ -11,10 +11,16 @@ extends Resource
 @export_dir var sprites := ""
 @export var enemy_position := Vector2(576, 255)
 @export var enemy_scale := 0.88
+## 때리는 그림에서 주먹의 위치 (그림 가운데에서 잰 픽셀). 공격 예고를 여기에 띄운다
+@export var fist := Vector2(-135, -30)
 
 @export_group("적")
 @export var hp := 100.0
 @export var damage := 30.0
+## 공격 종류 -> 나올 비중. 종류는 enemy.gd의 MOVES
+@export var moves := {"hit": 1}
+## 예고 중에 끊으려면 더 맞혀야 하는 어퍼컷 수. 강타는 두 번으로 친다
+@export var armor := 0
 ## 공격 사이 쉬는 시간 (초, 최소~최대)
 @export var attack_delay := Vector2(1.4, 2.45)
 ## 공격 예고부터 주먹이 닿기까지 (초)

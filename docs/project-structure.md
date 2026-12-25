@@ -7,7 +7,7 @@
 | `webcam/` | 웹캠 프로그램 켜고 끄기, UDP 받기(`WebcamLink`), 뼈대 표시 |
 | `fight/` | 경기 화면 하나와 스테이지별 수치(`stages/*.tres`) |
 | `menu/` | 첫 화면과 창들 (스테이지, 상점, 기록, 방법, 설정) |
-| `assets/` | 그림과 소리 |
+| `assets/` | 그림, 소리, 글꼴(Black Han Sans, `fonts/OFL.txt`) |
 | `tools/` | 웹캠 동작 인식(파이썬). 배포할 때 실행 파일 옆에 그대로 들어간다 |
 | `training/` | 학습 데이터와 녹화 도구 |
 | `experiments/` | 모델 비교 실험과 결과. 게임은 쓰지 않는다 |
@@ -24,13 +24,17 @@
 
 키보드도 `fight.gd`의 `_on_action`으로 똑같이 들어온다.
 
+주먹의 세기는 동작보다 조금 늦게 정해진다. `player.gd`는 뻗기 시작할 때의 어림값으로 글러브 속도를 정하고, 닿는 순간 `WebcamLink.power(번호)`를 다시 읽어 피해를 정한다.
+
 ## 역할
 
 * **`GameState`** 저장되는 것만 가진다. 모듈의 `changed` 신호를 받으면 1초 뒤에 한 번 저장하고, 끌 때도 저장한다. 경기 중 체력·스태미너·콤보는 여기 없다.
 * **`match_state.gd`** 경기 규칙과 수치. 노드를 모른다. 경기마다 새로 만들어서 지난 경기의 버프가 남지 않는다.
-* **`enemy.gd`** 적의 상태 기계. 허용되는 전환은 `TRANSITIONS`에 있다. 공격 시계는 맞는 동안에도 계속 간다.
+* **`enemy.gd`** 적의 상태 기계. 허용되는 전환은 `TRANSITIONS`에, 공격 종류는 `MOVES`에 있다. 공격 시계는 맞는 동안에도 계속 간다.
 * **`player.gd`** 글러브 움직임. 뻗는 중에 들어온 공격은 0.25초까지 기억했다가 이어서 낸다.
 * **`fight.gd`** 위의 것들을 잇고 준비·승패·일시정지를 진행한다.
+* **`telegraph.gd`** 적의 공격 예고. 주먹 자리(`.tres`의 `fist`)에서 고리가 좁혀진다.
+* **`hit_fx.gd`** 타격 획, 조각, 고리, 숫자. 글자가 뜨는 자리는 `fight.gd` 위쪽 상수에 모여 있고, 한 자리에는 하나만 뜬다.
 * **`choice_overlay.gd`** 일시정지·승패·버프 창. 왼손·오른손 공격으로도 고를 수 있다.
 * **`menu/popup.gd`** 모든 창의 틀. 창은 `_build()`에서 내용을 만들고 값이 바뀌면 `refresh()`한다.
 
@@ -45,7 +49,7 @@
 ## 스테이지 추가
 
 1. `assets/textures/characters/enemies/<이름>/`에 `<이름>_idle_01.png`, `_hit_`, `_ko_`, `_punch_l_`을 넣는다. `_uhit_`, `_intro_`, `_rage_`, `_special_`은 있으면 쓴다.
-2. `fight/stages/`의 `.tres` 하나를 복제해 값을 바꾼다.
+2. `fight/stages/`의 `.tres` 하나를 복제해 값을 바꾼다. `fist`는 `_punch_l_03` 그림에서 주먹의 위치다. `moves`에 공격 종류와 비중을 적는다.
 3. `state/stages.gd`의 `IDS`에 id를 넣는다.
 
 ## 배포

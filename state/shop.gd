@@ -14,7 +14,7 @@ const ITEMS := {
 	"flame": {"name": "화염", "kind": "hit_effect", "price": 100, "desc": "불꽃 타격 이펙트", "color": Color(1.0, 0.45, 0.12)},
 	"golden_star": {"name": "금성", "kind": "hit_effect", "price": 120, "desc": "금색 타격 이펙트", "color": Color(1.0, 0.85, 0.3)},
 }
-const DEFAULT_COLOR := {"glove": Color.WHITE, "hit_effect": Color(1.0, 0.9, 0.38)}
+const DEFAULT_COLOR := {"glove": Color.WHITE, "hit_effect": Color(1.0, 0.62, 0.15)}
 const SAVE_KEY := {"glove": "equipped_glove_skin", "hit_effect": "equipped_hit_effect"}
 
 var owned := {}

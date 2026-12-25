@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://fight/hit_fx.gd" id="5"]
 [ext_resource type="Script" path="res://fight/choice_overlay.gd" id="6"]
 [ext_resource type="Script" path="res://webcam/pose_view.gd" id="7"]
+[ext_resource type="Script" path="res://fight/telegraph.gd" id="12"]
 [ext_resource type="Texture2D" uid="uid://o40n87m6c3r3" path="res://assets/textures/characters/player/left_glove.png" id="8"]
 [ext_resource type="Texture2D" uid="uid://brkuhdqyv2yk5" path="res://assets/textures/characters/player/right_glove.png" id="9"]
 [ext_resource type="AudioStream" uid="uid://bdde7gq6tn0t5" path="res://assets/audio/sfx/sfx_punch_hit.wav" id="10"]
@@ -26,6 +27,10 @@ position = Vector2(576, 255)
 script = ExtResource("3")
 
 [node name="Sprite" type="AnimatedSprite2D" parent="Enemy"]
+
+[node name="Telegraph" type="Node2D" parent="."]
+visible = false
+script = ExtResource("12")
 
 [node name="Player" type="Node2D" parent="."]
 position = Vector2(576, 500)
@@ -78,7 +83,7 @@ anchor_top = 0.0
 anchor_right = 0.5
 anchor_bottom = 0.0
 offset_left = -300.0
-offset_top = 12.0
+offset_top = 8.0
 offset_right = 300.0
 offset_bottom = 38.0
 
@@ -117,20 +122,6 @@ offset_left = -318.0
 offset_top = 120.0
 offset_right = -24.0
 offset_bottom = 170.0
-
-[node name="Warning" type="Label" parent="HUD"]
-theme_type_variation = &"Warning"
-horizontal_alignment = 1
-vertical_alignment = 1
-visible = false
-anchor_left = 0.0
-anchor_top = 0.0
-anchor_right = 0.0
-anchor_bottom = 0.0
-offset_left = 0.0
-offset_top = 0.0
-offset_right = 120.0
-offset_bottom = 100.0
 
 [node name="Center" type="Label" parent="HUD"]
 theme_type_variation = &"Big"
@@ -180,7 +171,7 @@ offset_right = 600.0
 offset_bottom = 30.0
 
 [node name="HpText" type="Label" parent="HUD/Bars"]
-theme_type_variation = &"HudText"
+theme_type_variation = &"BarText"
 horizontal_alignment = 1
 vertical_alignment = 1
 anchor_left = 0.0
@@ -205,7 +196,7 @@ offset_right = 600.0
 offset_bottom = 58.0
 
 [node name="StaminaText" type="Label" parent="HUD/Bars"]
-theme_type_variation = &"HudText"
+theme_type_variation = &"BarText"
 horizontal_alignment = 1
 vertical_alignment = 1
 anchor_left = 0.0

@@ -7,6 +7,11 @@ enum Phase { READY, FIGHT, CHOICE, OVER }
 const MatchState := preload("res://fight/match_state.gd")
 const Stages := preload("res://state/stages.gd")
 const SettingsPanel := preload("res://menu/settings_panel.gd")
+## 글자가 뜨는 자리. 맞힌 결과는 때린 손 쪽, 막은 결과는 두 글러브 사이
+const NUMBER_AT := {-1.0: Vector2(318, 300), 1.0: Vector2(834, 300)}
+const PLAYER_AT := Vector2(576, 512)
+const CENTER_TOP := Vector2(576, 130)
+const TOAST_AT := Vector2(150, 76)
 const COUNTDOWN_SEC := 3.0
 const RESPAWN_SEC := 1.0
 ## 웹캠 상태가 이 중 하나면 사람이 화면에 들어올 때까지 시작을 기다린다
@@ -36,6 +41,7 @@ var _toast_until := 0
 
 @onready var _player := $Player
 @onready var _enemy := $Enemy
+@onready var _telegraph := $Telegraph
 @onready var _hud := $HUD
 @onready var _fx := $Fx
 @onready var _overlay := $Overlay
@@ -69,7 +75,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	ScreenFx.reset()
 	GameState.workout.end_session()
 
 
@@ -112,14 +118,14 @@ func _input(event: InputEvent) -> void:
 				_overlay.attack(KEYS[key])
 
 
-func _on_action(action: String) -> void:
+func _on_action(action: String, id: int = 0) -> void:
 	if _overlay.visible:
 		_overlay.attack(action)
 	elif phase == Phase.FIGHT and not get_tree().paused:
 		if action == "squat":
 			_squat()
 		else:
-			_player.attack(action)
+			_player.attack(action, id)
 
 
 func _update_guard() -> void:
@@ -139,7 +145,7 @@ func _process(delta: float) -> void:
 		Phase.FIGHT:
 			rules.tick(delta)
 			if _enemy.state != _enemy.State.WINDUP:
-				_hud.hide_warning()   # 어퍼컷에 끊겼거나 이미 때렸다
+				_telegraph.stop()   # 어퍼컷에 끊겼거나 이미 때렸다
 			GameState.workout.tick(delta, rules.guarding)
 			_hud.set_time(rules.elapsed, "   쓰러뜨린 횟수 %d" % kills if _training() else "")
 
@@ -153,7 +159,7 @@ func _wait_ready(delta: float) -> void:
 	_hud.center(str(ceili(_countdown)), "양손을 들고 자세를 잡으세요")
 	if _countdown <= 0.0:
 		_hud.center("")
-		_fx.text(Vector2(576, 250), "파이트!", UITheme.C_WARN, true)
+		_fx.text("center", CENTER_TOP, "시작", UITheme.C_WARN, true)
 		GameState.workout.start_session()
 		_set_phase(Phase.FIGHT)
 
@@ -164,13 +170,13 @@ func _set_phase(p: Phase) -> void:
 	_enemy.process_mode = Node.PROCESS_MODE_INHERIT if p in [Phase.FIGHT, Phase.OVER] else Node.PROCESS_MODE_DISABLED
 	_player.enabled = p == Phase.FIGHT
 	if p != Phase.FIGHT:
-		_hud.hide_warning()
+		_telegraph.stop()
 	_update_guard()
 
 
 # ── 플레이어의 공격 ──
 
-func _on_strike(action: String, strength: float) -> void:
+func _on_strike(action: String, strength: float, power: MatchState.Power) -> void:
 	if phase != Phase.FIGHT:
 		return
 	var w := GameState.workout
@@ -182,84 +188,101 @@ func _on_strike(action: String, strength: float) -> void:
 	var side := -1.0 if action.ends_with("_l") else 1.0
 	var pos: Vector2 = _enemy.position + (Vector2(side * 44.0, -70) if upper else Vector2(side * 40.0, 0))
 	if not _enemy.can_be_hit():
-		_fx.text(pos, "빗나감", UITheme.C_TEXT_DIM)
+		_fx.text("n%d" % side, NUMBER_AT[side], "빗나감", UITheme.C_TEXT_DIM)
 		return
 	var counter: bool = upper and _enemy.can_be_countered()
-	var damage := rules.land(action, strength, counter)
+	var damage := rules.land(action, strength, counter, power)
 	GameState.daily.add("upper" if upper else "punch")
 	for id: String in ["combo_10", "combo_30", "combo_50"]:
 		GameState.achievements.reach(id, rules.combo)
-	_hit_effect(pos, side, upper, counter, strength < 1.0)
-	_enemy.hit(damage, action)
+	_hit_effect(pos, side, upper, counter, strength < 1.0, power)
+	_show_damage(side, damage, counter, strength < 1.0, power)
+	_enemy.hit(damage, action, power == MatchState.Power.STRONG, GameState.shop.color("hit_effect"))
 
 
 func _total(kind: String) -> int:
 	return int(GameState.workout.totals.get(kind + "_l", 0)) + int(GameState.workout.totals.get(kind + "_r", 0))
 
 
-func _hit_effect(pos: Vector2, side: float, upper: bool, counter: bool, tired: bool) -> void:
-	var power := 0.6 if tired else 1.7 if counter else 1.35 if upper else 1.0
+func _hit_effect(pos: Vector2, side: float, upper: bool, counter: bool, tired: bool, power: MatchState.Power) -> void:
+	var strong := power == MatchState.Power.STRONG
+	var size: float = (1.35 if upper else 1.0) * [0.6, 1.0, 1.45][power] * (1.25 if counter else 1.0) * (0.55 if tired else 1.0)
 	var color: Color = GameState.shop.color("hit_effect")
-	_fx.burst(pos, color, power)
-	_fx.spark(pos, Vector2(-side * 0.6, -1.0 if upper else -0.3), color, power)
-	_hit_sound.pitch_scale = (0.82 if upper else 1.0) * randf_range(0.95, 1.05)
-	_hit_sound.volume_db = -8.0 if tired else 0.0
-	_hit_sound.play()
-	ScreenFx.shake(14.0 * power if upper else 7.0 * power, 0.14)
-	ScreenFx.hitstop(70 if counter else 40 if upper else 20)
+	_fx.impact(pos, Vector2(-side * 0.6, -1.0 if upper else -0.3), color, size, power)
+	_fx.embers(pos, Vector2(-side * 0.4, -1.0), color, roundi(9.0 * size))
 	if counter:
-		_fx.text(pos + Vector2(0, -60), "카운터!", UITheme.C_WARN, true)
-	elif tired:
-		_fx.text(pos + Vector2(0, -40), "지침", UITheme.C_TEXT_DIM)
+		_fx.ring(pos, UITheme.C_WARN, 230.0)
+	if strong or counter:
+		ScreenFx.zoom(0.05 if strong and counter else 0.03)
+	_play_hit((0.82 if upper else 1.0) * [1.2, 1.0, 0.8][power], -8.0 if tired else [-6.0, -1.5, 2.0][power])
+	ScreenFx.shake((11.0 if upper else 7.0) * size, 0.12 + 0.05 * power)
+	ScreenFx.hitstop((70 if counter else 40 if upper else 20) + (30 if strong else 0))
+
+
+func _show_damage(side: float, damage: float, counter: bool, tired: bool, power: MatchState.Power) -> void:
+	var strong := power == MatchState.Power.STRONG
+	var word := "지침" if tired else "카운터" if counter else "강타" if strong else ""
+	var color := UITheme.C_TEXT_DIM if tired else UITheme.C_WARN if counter else UITheme.C_HEAVY if strong else UITheme.C_TEXT
+	_fx.number("n%d" % side, NUMBER_AT[side], damage, power, color, word)
+
+
+func _play_hit(pitch: float, db: float) -> void:
+	_hit_sound.pitch_scale = pitch * randf_range(0.95, 1.05)
+	_hit_sound.volume_db = db
+	_hit_sound.play()
 
 
 func _squat() -> void:
 	_player.squat()
 	GameState.workout.add_action("squat")
 	if rules.squat():
-		_fx.text(_player.position + Vector2(0, -90), "체력 회복", UITheme.C_SUCCESS)
+		_fx.text("player", PLAYER_AT, "회복", UITheme.C_SUCCESS)
 
 
 # ── 적의 공격 ──
 
-func _on_enemy_windup(sec: float, special: bool) -> void:
-	_hud.warn(_enemy.position + Vector2(0, -190), sec, special)
+func _on_enemy_windup(sec: float, heavy: bool, _side: float) -> void:
+	_telegraph.start(sec, heavy, _enemy.fist_position)
 
 
-func _on_enemy_hit(damage: float) -> void:
+func _on_enemy_hit(damage: float, heavy: bool) -> void:
+	_telegraph.stop()
 	if phase != Phase.FIGHT:
 		return
-	var at: Vector2 = _player.position + Vector2(0, -80)
-	match rules.take_hit(damage):
+	match rules.take_hit(damage, heavy):
 		MatchState.Defense.DODGE:
-			_fx.text(at, "회피!", UITheme.C_SUCCESS)
+			_fx.text("player", PLAYER_AT, "회피", UITheme.C_SUCCESS)
 		MatchState.Defense.SHIELD:
-			_fx.text(at, "바세린이 막았다!", UITheme.C_ACCENT)
+			_fx.text("player", PLAYER_AT, "바세린", UITheme.C_ACCENT)
 		MatchState.Defense.PERFECT:
-			_blocked(at, "완벽한 가드!", true)
+			_blocked("완벽한 가드", true)
 			_enemy.stagger()
 		MatchState.Defense.GUARD:
-			_blocked(at, "가드", false)
+			_blocked("뚫림" if heavy else "가드", false, UITheme.C_HEAVY if heavy else UITheme.C_ACCENT)
+			if heavy:
+				_player.flinch(0.6)
+				ScreenFx.flash(UITheme.C_DANGER, 0.25, 0.2)
+				ScreenFx.shake(18.0, 0.2)
 		MatchState.Defense.HIT:
 			_player.flash(Color(1.6, 0.4, 0.4))
 			ScreenFx.flash(UITheme.C_DANGER, 0.35)
-			ScreenFx.shake(30.0, 0.28)
-			_hit_sound.pitch_scale = 0.62
-			_hit_sound.volume_db = 0.0
-			_hit_sound.play()
+			_player.flinch(1.3 if heavy else 0.9)
+			ScreenFx.shake(42.0 if heavy else 28.0, 0.32 if heavy else 0.26)
+			ScreenFx.zoom(0.06 if heavy else 0.03, 0.25)
+			_play_hit(0.52 if heavy else 0.62, 0.0)
 	if rules.is_dead():
 		_lose()
 
 
-func _blocked(at: Vector2, text: String, perfect: bool) -> void:
+func _blocked(text: String, perfect: bool, color: Color = UITheme.C_ACCENT) -> void:
 	GameState.daily.add("guard")
 	_player.flash(Color(0.6, 1.5, 1.7))
-	_fx.burst(at + Vector2(0, 40), UITheme.C_ACCENT, 1.2 if perfect else 0.7)
-	_fx.text(at, text, UITheme.C_ACCENT, perfect)
-	_hit_sound.pitch_scale = 1.4
-	_hit_sound.volume_db = -4.0
-	_hit_sound.play()
+	_fx.text("player", PLAYER_AT, text, color)
+	_play_hit(1.4, -4.0)
 	ScreenFx.shake(6.0, 0.1)
+	if perfect:
+		_fx.ring(_player.position + Vector2(0, -90), UITheme.C_ACCENT, 300.0)
+		ScreenFx.hitstop(60)
 
 
 # ── 분노, 승패 ──
@@ -270,7 +293,7 @@ func _on_enraged() -> void:
 	picks.shuffle()
 	var choices := picks.slice(0, 2).map(func(b: Dictionary) -> Array:
 		return ["%s\n%s" % [b["name"], b["desc"]], _take_buff.bind(b)])
-	_overlay.open("보스가 분노했다!", "버프를 하나 고르세요", choices)
+	_overlay.open("보스가 분노했다", "버프를 하나 고르세요", choices)
 
 
 func _take_buff(buff: Dictionary) -> void:
@@ -281,6 +304,8 @@ func _take_buff(buff: Dictionary) -> void:
 func _on_enemy_died() -> void:
 	ScreenFx.shake(24.0, 0.3)
 	ScreenFx.hitstop(140)
+	ScreenFx.zoom(0.08, 0.5)
+	_fx.ring(_enemy.position, UITheme.C_WARN, 330.0)
 	GameState.achievements.reach("first_blood", 1)
 	if _training():
 		kills += 1
@@ -288,6 +313,9 @@ func _on_enemy_died() -> void:
 		_enemy.revive()
 		return
 	_set_phase(Phase.OVER)
+	ScreenFx.slow(600)
+	_hud.hide_combo()
+	_fx.text("center", CENTER_TOP, "KO", UITheme.C_WARN, true)
 	GameState.growth.add_sweat(1)
 	var stars := GameState.stages.record_clear(config.id, rules.elapsed, rules.max_combo, rules.damage_taken)
 	if rules.elapsed <= 30.0:
@@ -296,7 +324,7 @@ func _on_enemy_died() -> void:
 		GameState.achievements.reach("no_damage", 1)
 	var next := GameState.stages.next_id(config.id)
 	var forward := ["다음 스테이지", GameState.start_fight.bind(next)] if next != "" else ["다시 하기", GameState.start_fight.bind(config.id)]
-	_finish("승리!  %s" % Stages.star_text(stars), 1.0, forward, "스웨트 +1\n")
+	_finish("승리  %s" % Stages.star_text(stars), 1.0, forward, "스웨트 +1\n")
 
 
 func _lose() -> void:
@@ -308,8 +336,8 @@ func _lose() -> void:
 func _finish(title: String, wait: float, forward: Array, extra: String) -> void:
 	var kcal := GameState.workout.end_session()
 	GameState.daily.add("session")
-	var body := "%s시간 %s   최고 콤보 %d\n받은 피해 %d   소모 %.1f kcal" % [
-		extra, Stages.time_text(rules.elapsed), rules.max_combo, roundi(rules.damage_taken), kcal]
+	var body := "%s시간 %s   최고 콤보 %d   강타 %d번\n받은 피해 %d   소모 %.1f kcal" % [
+		extra, Stages.time_text(rules.elapsed), rules.max_combo, rules.strong_hits, roundi(rules.damage_taken), kcal]
 	await get_tree().create_timer(wait).timeout
 	_overlay.open(title, body, [forward, ["메뉴로", _quit]])
 
@@ -360,4 +388,4 @@ func _on_achievement(id: String) -> void:
 	# 한꺼번에 여러 개가 열리면 아래로 쌓는다
 	_toasts = _toasts + 1 if Time.get_ticks_msec() < _toast_until else 0
 	_toast_until = Time.get_ticks_msec() + 700
-	_fx.text(Vector2(576, 130 + 40 * _toasts), "업적: %s" % GameState.achievements.DEFS[id]["title"], UITheme.C_WARN)
+	_fx.text("toast%d" % _toasts, TOAST_AT + Vector2(0, 32 * _toasts), "업적: %s" % GameState.achievements.DEFS[id]["title"], UITheme.C_WARN)

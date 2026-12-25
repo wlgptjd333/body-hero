@@ -2,6 +2,7 @@ extends CanvasLayer
 ## 화면 흔들림, 번쩍임, 히트스톱.
 
 const HITSTOP_SCALE := 0.05
+const SLOW_SCALE := 0.3
 
 var _flash := ColorRect.new()
 var _flash_tween: Tween
@@ -9,6 +10,8 @@ var _shake := 0.0
 var _shake_left := 0.0
 var _shake_sec := 1.0
 var _hitstop_until := 0
+var _slow_until := 0
+var _zoom: Tween
 
 
 func _ready() -> void:
@@ -23,6 +26,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _hitstop_until > 0 and Time.get_ticks_msec() >= _hitstop_until:
 		_hitstop_until = 0
+		Engine.time_scale = SLOW_SCALE if _slow_until > 0 else 1.0
+	if _hitstop_until == 0 and _slow_until > 0 and Time.get_ticks_msec() >= _slow_until:
+		_slow_until = 0
 		Engine.time_scale = 1.0
 	var cam := get_viewport().get_camera_2d()
 	if cam == null:
@@ -35,7 +41,10 @@ func _process(delta: float) -> void:
 	cam.offset = Vector2(randf_range(-power, power), randf_range(-power, power))
 
 
+## 더 센 흔들림이 남아 있으면 약한 흔들림은 무시한다.
 func shake(power: float, sec: float) -> void:
+	if _shake_left > 0.0 and power < _shake * _shake_left / _shake_sec:
+		return
 	_shake = power
 	_shake_sec = sec
 	_shake_left = sec
@@ -45,6 +54,33 @@ func shake(power: float, sec: float) -> void:
 func hitstop(ms: int) -> void:
 	_hitstop_until = Time.get_ticks_msec() + ms
 	Engine.time_scale = HITSTOP_SCALE
+
+
+## 멈춘 뒤 ms 동안 느리게 이어진다 (쓰러뜨렸을 때).
+func slow(ms: int) -> void:
+	_slow_until = maxi(_hitstop_until, Time.get_ticks_msec()) + ms
+	if _hitstop_until == 0:
+		Engine.time_scale = SLOW_SCALE
+
+
+## 멈춤과 느려짐을 바로 끝낸다 (화면을 떠날 때).
+func reset() -> void:
+	_hitstop_until = 0
+	_slow_until = 0
+	_shake_left = 0.0
+	Engine.time_scale = 1.0
+
+
+## 화면을 순간 당겼다가 놓는다. amount 0.05면 5% 확대.
+func zoom(amount: float, sec: float = 0.2) -> void:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null:
+		return
+	if _zoom:
+		_zoom.kill()
+	cam.zoom = Vector2.ONE * (1.0 + amount)
+	_zoom = cam.create_tween()
+	_zoom.tween_property(cam, "zoom", Vector2.ONE, sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func flash(color: Color, sec: float, alpha: float = 0.35) -> void:

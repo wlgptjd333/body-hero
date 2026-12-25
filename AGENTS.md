@@ -15,6 +15,8 @@ Start with `docs/project-structure.md` (where things are) and `CONTEXT.md` (game
 
 * **UDP packet:** `tools/game_link.py`, `webcam/packet_reader.gd`, `docs/udp-protocol.md`, and both test suites. Raise the version number in both when old and new cannot understand each other.
 * **`POSE_POINTS` in `tools/webcam_bridge.py`** and `BONES` / `hand()` in `webcam/`.
+* **Punch power levels:** `WEAK_BELOW` / `STRONG_ABOVE` in `state/balance.gd` assume `PowerMeter` in `tools/arm_motion.py` sends 1.0 for the player's usual speed.
+* **Attack kinds:** `MOVES` in `fight/enemy.gd` and `moves` in `fight/stages/*.tres`.
 * **Sensitivity names:** `tools/action_decider.py` and `autoload/settings.gd`.
 * **Save keys** in `state/*.gd` (`user://body_hero_stats.cfg`): players' files must keep loading. `test_old_save_file_is_kept` guards this.
 

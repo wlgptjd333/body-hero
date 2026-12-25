@@ -13,10 +13,10 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, Vector2(size.x, size.x * 0.75))
-	draw_rect(box, Color(0, 0, 0, 0.45))
 	var p := WebcamLink.pose
 	if p.size() < 9:
 		return
+	draw_rect(box, Color(0, 0, 0, 0.45))
 	var color := UITheme.C_ACCENT if WebcamLink.status == "ready" else UITheme.C_WARN
 	# 웹캠 화면은 위아래를 채운 정사각형 좌표다. 가운데 4:3만 그린다
 	var at := func(i: int) -> Vector2:

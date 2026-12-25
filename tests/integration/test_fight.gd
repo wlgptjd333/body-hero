@@ -58,10 +58,10 @@ func _key(action: String, down: bool = true) -> void:
 	Input.parse_input_event(ev)
 
 
-func _webcam(act: Array = [], guard: int = 0) -> void:
+func _webcam(act: Array = [], guard: int = 0, power: int = 100) -> void:
 	for a: String in act:
-		_acts.append([_acts.size() + 1, a])
-	_sender.put_packet(JSON.stringify({"v": 2, "sid": _sid, "st": "ready", "guard": guard, "act": _acts.slice(-4), "fps": 30, "pose": []}).to_utf8_buffer())
+		_acts.append([_acts.size() + 1, a, power])
+	_sender.put_packet(JSON.stringify({"v": 3, "sid": _sid, "st": "ready", "guard": guard, "act": _acts.slice(-4), "fps": 30, "pose": []}).to_utf8_buffer())
 
 
 func _hp() -> float:
@@ -81,12 +81,40 @@ func test_webcam_punch_hits_quickly() -> void:
 	_webcam()
 	await wait_physics_frames(3)
 	var hit_at := [0]
-	f._player.strike_landed.connect(func(_a: String, _s: float) -> void: hit_at[0] = Time.get_ticks_msec())
+	f._player.strike_landed.connect(func(_a: String, _s: float, _p: int) -> void: hit_at[0] = Time.get_ticks_msec())
 	var sent := Time.get_ticks_msec()
 	_webcam(["punch_r"])
 	await wait_until(func() -> bool: return hit_at[0] > 0, 1.0)
 	assert_lt(hit_at[0] - sent, 140, "보낸 뒤 맞을 때까지 (ms)")
 	assert_eq(_hp(), f._enemy.max_hp - 3.0)
+
+
+func test_harder_punch_does_more_damage() -> void:
+	await _open()
+	_webcam()
+	await wait_physics_frames(3)
+	var lost := []
+	for power: int in [50, 100, 160]:
+		var before := _hp()
+		_webcam(["punch_l"], 0, power)
+		await wait_seconds(0.4)
+		lost.append(before - _hp())
+	assert_almost_eq(lost[0], 3.0 * 0.8, 0.001)
+	assert_almost_eq(lost[1], 3.0, 0.001)
+	assert_almost_eq(lost[2], 3.0 * 1.4, 0.001)
+	assert_eq(f.rules.strong_hits, 1)
+
+
+func test_power_measured_while_the_glove_is_flying_counts() -> void:
+	await _open()
+	_webcam()
+	await wait_physics_frames(3)
+	_webcam(["punch_l"], 0, 90)
+	await wait_physics_frames(2)
+	_acts[-1][2] = 160
+	_webcam()
+	await wait_seconds(0.2)
+	assert_almost_eq(_hp(), f._enemy.max_hp - 3.0 * 1.4, 0.001)
 
 
 func test_every_webcam_action_in_one_frame_counts() -> void:
@@ -128,7 +156,7 @@ func test_webcam_guard_stays_up_as_long_as_it_is_held() -> void:
 	_webcam([], 1)
 	await wait_seconds(0.6)
 	assert_true(f.rules.guarding)
-	f._enemy.attack_landed.emit(30.0)
+	f._enemy.attack_landed.emit(30.0, false)
 	assert_almost_eq(f.rules.hp, 194.0, 0.001)
 	_webcam([], 0)
 	await wait_seconds(0.1)
@@ -143,7 +171,7 @@ func test_counter_uppercut_staggers_enemy() -> void:
 	await wait_seconds(0.25)
 	assert_eq(_hp(), f._enemy.max_hp - 12.0)
 	assert_eq(f._enemy.state, f._enemy.State.STAGGER)
-	assert_false(f._hud._warning.visible, "끊은 공격의 경고는 사라진다")
+	assert_false(f._telegraph.visible, "끊은 공격의 예고는 사라진다")
 
 
 func test_win_gives_reward_once_and_opens_result() -> void:
@@ -160,7 +188,7 @@ func test_win_gives_reward_once_and_opens_result() -> void:
 
 func test_loss_records_no_clear() -> void:
 	await _open()
-	f._enemy.attack_landed.emit(999.0)
+	f._enemy.attack_landed.emit(999.0, false)
 	await wait_until(func() -> bool: return f._overlay.visible, 2.0)
 	assert_eq(f._overlay._title.text, "패배")
 	assert_eq(GameState.stages.record("stage_1")["best_time"], -1.0)
@@ -207,6 +235,6 @@ func test_equipped_glove_color_survives_being_hit() -> void:
 	GameState.shop.owned = {"glove_gold": true}
 	GameState.shop.equip("glove", "glove_gold")
 	await _open()
-	f._enemy.attack_landed.emit(10.0)
+	f._enemy.attack_landed.emit(10.0, false)
 	await wait_seconds(0.3)
 	assert_eq(f._player.get_node("LeftGlove").modulate, Color(1, 0.82, 0.2))
