@@ -12,8 +12,8 @@ const LOW_HP := 0.3
 @onready var _stamina_bar: ProgressBar = $Bars/Stamina
 @onready var _time: Label = $Time
 @onready var _combo: Label = $Combo
-@onready var _center: Label = $Center
-@onready var _hint: Label = $Hint
+@onready var _center: Label = $Band/Row/Center
+@onready var _hint: Label = $Band/Row/Hint
 
 var _chip: ProgressBar          ## 적 체력 바 뒤에서 늦게 따라 줄어드는 바
 var _chip_tween: Tween
@@ -93,9 +93,11 @@ func set_time(sec: float, note: String = "") -> void:
 	_time.text = "%d:%04.1f%s" % [int(sec / 60.0), fmod(sec, 60.0), note]
 
 
+## 화면을 가로지르는 띠에 큰 글자와 안내를 한 줄로 보여 준다. 빈 글자면 띠를 치운다.
 func center(text: String, hint: String = "") -> void:
 	_center.text = text
 	_hint.text = hint
+	$Band.visible = text != ""
 
 
 func _fill(bar: ProgressBar, v: float, max_v: float) -> void:

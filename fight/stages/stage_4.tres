@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = "stage_4"
-title = "Stage 4"
+title = "스테이지 4"
 monster = "피자"
 description = "맷집이 좋아 어퍼컷을 두 번 맞혀야 공격이 끊긴다. 강타라면 한 번에 끊을 수 있다."
 background = ExtResource("2")
@@ -14,6 +14,7 @@ sprites = "res://assets/textures/characters/enemies/pizza"
 enemy_position = Vector2(576, 255)
 enemy_scale = 0.88
 fist = Vector2(-135, -83)
+feet = 219.0
 hp = 290.0
 damage = 26.0
 moves = {"hit": 2, "double": 1, "heavy": 1}

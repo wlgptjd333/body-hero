@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = "stage_2"
-title = "Stage 2"
+title = "스테이지 2"
 monster = "콜라"
 description = "빠른 원투를 섞는다. 한 번 막았다고 바로 손을 내리지 말 것."
 background = ExtResource("2")
@@ -14,6 +14,7 @@ sprites = "res://assets/textures/characters/enemies/cola"
 enemy_position = Vector2(576, 255)
 enemy_scale = 0.88
 fist = Vector2(-138, -71)
+feet = 231.0
 hp = 215.0
 damage = 23.0
 moves = {"hit": 3, "double": 2}

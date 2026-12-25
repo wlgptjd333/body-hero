@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = "stage_5"
-title = "Stage 5"
+title = "스테이지 5"
 monster = "치킨"
 description = "때리는 척 속인 뒤에 진짜로 때린다. 서두르지 말고 두 번째를 노리자."
 background = ExtResource("2")
@@ -14,6 +14,7 @@ sprites = "res://assets/textures/characters/enemies/chicken"
 enemy_position = Vector2(576, 255)
 enemy_scale = 0.88
 fist = Vector2(-173, -88)
+feet = 222.0
 hp = 360.0
 damage = 32.0
 moves = {"hit": 2, "double": 2, "feint": 2}

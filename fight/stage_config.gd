@@ -13,6 +13,8 @@ extends Resource
 @export var enemy_scale := 0.88
 ## 때리는 그림에서 주먹의 위치 (그림 가운데에서 잰 픽셀). 공격 예고를 여기에 띄운다
 @export var fist := Vector2(-135, -30)
+## 서 있는 그림에서 발바닥의 높이 (그림 가운데에서 아래로 잰 픽셀). 그림자를 여기에 놓는다
+@export var feet := 225.0
 
 @export_group("적")
 @export var hp := 100.0

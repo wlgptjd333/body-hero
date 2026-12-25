@@ -12,7 +12,7 @@ func _init(title: String = "", width: float = 640.0, height: float = 560.0) -> v
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(PRESET_FULL_RECT)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.6)
+	dim.color = Color(0, 0, 0, 0.72)
 	dim.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(dim)
 	var center := CenterContainer.new()
@@ -83,12 +83,12 @@ func card(title: String, desc: String, controls: Array = []) -> void:
 	_body.add_child(panel)
 
 
-static func bar(value: float, max_value: float, width: float = 0.0) -> ProgressBar:
+static func bar(value: float, max_value: float, width: float = 0.0, height: float = 12.0) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.max_value = maxf(max_value, 0.001)
 	b.value = value
 	b.show_percentage = false
-	b.custom_minimum_size = Vector2(width, 16)
+	b.custom_minimum_size = Vector2(width, height)
 	b.size_flags_vertical = SIZE_SHRINK_CENTER
 	return b
 
