@@ -13,7 +13,7 @@ func _build(box: VBoxContainer) -> void:
 	section("업그레이드")
 	for kind: String in g.KINDS:
 		var k: Dictionary = g.KINDS[kind]
-		var up := UITheme.button("+%s  (1)" % _num(k["step"]), _do.bind(g.upgrade.bind(kind)))
+		var up := UITheme.button("+%s  (1)" % _num(k["step"]), _do.bind(g.upgrade.bind(kind)), "", "ui_buy")
 		up.disabled = not g.can_upgrade(kind)
 		card("%s  %s%s" % [k["name"], _num(g.value(kind)), k["unit"]], "%d / %d단계" % [g.levels[kind], GameState.Balance.UPGRADE_STEPS], [up])
 	if g.spent() > 0:
@@ -37,7 +37,7 @@ func _item(id: String, note: String = "") -> void:
 		var on: bool = shop.equipped[item["kind"]] == id
 		b = UITheme.button("해제" if on else "장착", _do.bind(shop.equip.bind(item["kind"], "" if on else id)), "ChosenButton" if on else "")
 	else:
-		b = UITheme.button("구매 (%d)" % item["price"], _do.bind(shop.buy.bind(id, GameState.growth)))
+		b = UITheme.button("구매 (%d)" % item["price"], _do.bind(shop.buy.bind(id, GameState.growth)), "", "ui_buy")
 		b.disabled = GameState.growth.sweat < item["price"]
 	b.custom_minimum_size.x = 110
 	var controls: Array = [b]

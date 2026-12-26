@@ -180,11 +180,16 @@ static func label(text: String, variation: String = "", wrap: bool = false) -> L
 	return l
 
 
-static func button(text: String, on_press: Callable, variation: String = "") -> Button:
+## sound는 누를 때 나는 소리. 빈 글자면 내지 않는다.
+static func button(text: String, on_press: Callable, variation: String = "", sound: String = "ui_ok") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.theme_type_variation = variation
+	if sound != "":
+		b.pressed.connect(func() -> void: Sfx.play(sound))
 	b.pressed.connect(on_press)
+	b.focus_entered.connect(Sfx.ui_move.bind(false))
+	b.mouse_entered.connect(Sfx.ui_move.bind(true))
 	return b
 
 

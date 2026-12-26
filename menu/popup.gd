@@ -23,7 +23,7 @@ func _init(title: String = "", width: float = 640.0, height: float = 560.0) -> v
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
-	box.add_child(UITheme.row([UITheme.label(title, "Title"), UITheme.button("닫기", close)]))
+	box.add_child(UITheme.row([UITheme.label(title, "Title"), UITheme.button("닫기", close, "", "")]))
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_scroll)
@@ -45,6 +45,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func close() -> void:
+	Sfx.play("ui_back")
 	closed.emit()
 	queue_free()
 

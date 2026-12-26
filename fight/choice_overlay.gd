@@ -49,7 +49,7 @@ func open(title: String, body: String, choices: Array, by_hand: bool = true, res
 		_choices.append(choices[i][1])
 		# 버프처럼 어느 쪽도 정답이 아닌 선택은 둘 다 같은 모양으로 보여 준다
 		var main := i == 0 or (by_hand and result.is_empty())
-		var b := UITheme.button(choices[i][0], choose.bind(i), "PrimaryButton" if main else "")
+		var b := UITheme.button(choices[i][0], choose.bind(i), "PrimaryButton" if main else "", "")
 		b.custom_minimum_size = Vector2(170, 52)
 		if by_hand and i < 2:
 			b.custom_minimum_size = Vector2(290, 72)
@@ -70,6 +70,7 @@ func choose(i: int) -> void:
 	if not visible or i >= _choices.size():
 		return
 	hide()
+	Sfx.play("ui_ok")
 	_choices[i].call()
 
 
@@ -92,6 +93,7 @@ func _show_stars(count: int) -> void:
 			star.scale = Vector2.ONE * 2.6
 			var t := star.create_tween().set_ignore_time_scale()
 			t.tween_interval(0.25 + i * 0.22)
+			t.tween_callback(Sfx.play.bind("star", [1.0, 1.26, 1.5][i]))
 			t.tween_property(star, "modulate:a", 1.0, 0.06)
 			t.parallel().tween_property(star, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

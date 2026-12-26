@@ -2,12 +2,12 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `autoload/` | 전역 스크립트: 저장 상태(`GameState`), 설정(`Settings`), UI 테마(`UITheme`), 화면 효과(`ScreenFx`) |
+| `autoload/` | 전역 스크립트: 저장 상태(`GameState`), 설정(`Settings`), UI 테마(`UITheme`), 화면 효과(`ScreenFx`), 효과음(`Sfx`) |
 | `state/` | 저장되는 진행 상황을 부분별로 나눈 모듈과 밸런스 상수 |
 | `webcam/` | 웹캠 프로그램 켜고 끄기, UDP 받기(`WebcamLink`), 뼈대 표시 |
 | `fight/` | 경기 화면 하나와 스테이지별 수치(`stages/*.tres`) |
 | `menu/` | 첫 화면과 창들 (상대 고르기, 상점, 기록, 방법, 설정) |
-| `assets/` | 그림, 소리, 글꼴(Black Han Sans, `fonts/OFL.txt`) |
+| `assets/` | 그림, 소리, 글꼴(Black Han Sans, `fonts/OFL.txt`). 효과음 출처는 `audio/sfx/CREDITS.txt` |
 | `tools/` | 웹캠 동작 인식(파이썬). 배포할 때 실행 파일 옆에 그대로 들어간다 |
 | `training/` | 학습 데이터와 녹화 도구 |
 | `experiments/` | 모델 비교 실험과 결과. 게임은 쓰지 않는다 |

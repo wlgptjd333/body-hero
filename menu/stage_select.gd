@@ -40,9 +40,12 @@ func _thumb(id: String) -> Control:
 	view.add_child(frame)
 	var pick := Button.new()
 	pick.flat = true
+	pick.mouse_entered.connect(Sfx.ui_move.bind(true))
+	pick.focus_entered.connect(Sfx.ui_move.bind(false))
 	pick.set_anchors_preset(PRESET_FULL_RECT)
 	pick.pressed.connect(func() -> void:
 		_picked = id
+		Sfx.play("ui_ok")
 		refresh.call_deferred())
 	view.add_child(pick)
 	return view
