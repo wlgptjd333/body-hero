@@ -24,6 +24,7 @@ buses/default_bus_layout="uid://cdre03mx4y5ar"
 
 [autoload]
 
+Sfx="*res://autoload/sfx.gd"
 UITheme="*res://autoload/ui_theme.gd"
 ScreenFx="*res://autoload/screen_fx.gd"
 Settings="*res://autoload/settings.gd"

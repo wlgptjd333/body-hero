@@ -164,6 +164,7 @@ func _strike(h: Hand, action: String, id: int) -> void:
 	var power := MatchState.power_of(WebcamLink.power(id))
 	var time := POWER_TIME[power]
 	var reach := POWER_REACH[power]
+	Sfx.play("swing_strong" if power == MatchState.Power.STRONG else "swing", 0.85 if upper else 1.0)
 	h.trail = upper or power == MatchState.Power.STRONG
 	var t := create_tween()
 	h.tween = t

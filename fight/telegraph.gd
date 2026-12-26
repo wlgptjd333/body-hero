@@ -5,7 +5,10 @@ extends Node2D
 const TARGET := 40.0
 const FAR := 128.0
 
+const WARN_SEC := 0.75   ## 강한 공격을 알리는 소리의 길이. 맞는 순간에 끝나게 튼다
+
 var _sec := 0.0
+var _warned := false
 var _left := 0.0
 var _heavy := false
 var _follow := Callable()   ## 매 프레임 주먹 위치를 돌려주는 함수
@@ -15,12 +18,15 @@ func start(sec: float, heavy: bool, follow: Callable) -> void:
 	_sec = sec
 	_left = sec
 	_heavy = heavy
+	_warned = false
 	_follow = follow
 	position = follow.call()
 	show()
 
 
 func stop() -> void:
+	if visible and _warned:
+		Sfx.stop("warn_heavy")
 	hide()
 
 
@@ -28,6 +34,9 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	_left = maxf(0.0, _left - delta)
+	if _heavy and not _warned and _left <= WARN_SEC:
+		_warned = true
+		Sfx.play("warn_heavy")
 	position = _follow.call()
 	queue_redraw()
 

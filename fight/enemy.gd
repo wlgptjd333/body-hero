@@ -214,6 +214,7 @@ func _rage() -> void:
 	sprite.flip_h = false
 	_play("rage" if sprite.sprite_frames.has_animation("rage") else "idle", RAGE_SEC)
 	sprite.modulate = Color(1.0, 0.72, 0.68)
+	Sfx.play("rage")
 	_move_to(_home, 0.1)
 	var t := _new_pose()
 	t.tween_property(sprite, "scale", _size * 0.88, 0.25).set_trans(Tween.TRANS_QUAD)
