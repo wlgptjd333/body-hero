@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 from typing import Optional
 
@@ -38,6 +39,14 @@ BLEND_UPPER_MIN = 0.20
 BLEND_PUNCH_HEIGHT = -0.2     # 이보다 아래이고 어퍼컷 확률이 낮으면 펀치
 BLEND_PUNCH_MIN = 0.60
 BLEND_OTHER_MAX = 0.15
+# 펀치로 보이지만 확률이 기준에 못 미칠 때: 팔이 올라와 멈춘 채 몇 프레임 계속 그렇게 보이면 인정한다
+STEADY_FRAMES = 3
+STEADY_PUNCH = 0.60           # 그동안의 평균 확률
+STEADY_DIP = 0.15             # 한 프레임이 이만큼까지는 평균 기준보다 낮아도 된다
+STEADY_UPPER_MAX = 0.15       # 어퍼컷일 수도 있으면 기다린다
+STEADY_MOVED = 0.3
+STEADY_HEIGHT = 0.8           # 내린 팔이 아니어야 한다 (어깨 아래로, 어깨 너비)
+STEADY_RISING = 0.1           # 손이 아직 올라가는 중이면 어퍼컷이 될 수 있다
 LOST_RESET_FRAMES = 15        # 사람을 이만큼 놓치면 가드를 풀고 처음부터
 
 
@@ -48,10 +57,11 @@ class Sensitivity:
     other: float = 0.95
     attack_frames: int = 1
     squat_frames: int = 3
+    steady_punch: bool = True   # 확신이 덜해도 이어지면 펀치로 인정
 
 
 SENSITIVITIES = {
-    "safe": Sensitivity(punch=0.97, upper=0.98),
+    "safe": Sensitivity(punch=0.97, upper=0.98, steady_punch=False),
     "normal": Sensitivity(punch=0.88, upper=0.93),
     "fast": Sensitivity(punch=0.80, upper=0.88),
 }
@@ -77,6 +87,7 @@ class ActionDecider:
         self._lost = 0
         self._blend: Optional[int] = None
         self._blend_n = 0
+        self._recent: deque = deque(maxlen=STEADY_FRAMES)
         self._cand = ""
         self._cand_n = 0
         self._not_guard_n = 0
@@ -91,6 +102,7 @@ class ActionDecider:
         self._ema = None
         self._active = None
         self._blend_n = 0
+        self._recent.clear()
         self._lost += 1
         if self._lost == LOST_RESET_FRAMES:
             self.reset()
@@ -102,7 +114,7 @@ class ActionDecider:
         self._frame += 1
         if probs is not None:
             self._lost = 0
-            self.label = self._classify(self._settle(probs, arms))
+            self.label = self._classify(self._steady(self._settle(probs, arms), probs, arms))
         label = self.label
         self._count(label, probs is not None)
         action = self._decide(label, arms.jitter, now)
@@ -139,6 +151,28 @@ class ActionDecider:
         p = p.copy()
         p[punch] = p[upper] = 0.0
         p[pick] = 1.0
+        return p
+
+    def _steady(self, settled: np.ndarray, p: np.ndarray, arms: ArmMotion) -> np.ndarray:
+        """기준에 조금 못 미치는 펀치가 이어지면 확실한 펀치로 바꾼다. 해당하지 않으면 settled를 그대로 돌려준다."""
+        self._recent.append(p)
+        if not self.sens.steady_punch or settled is not p or len(self._recent) < STEADY_FRAMES:
+            return settled
+        mean = np.mean(self._recent, axis=0)
+        j = 0 if mean[2] >= mean[3] else 1
+        side, punch, upper = "lr"[j], 2 + j, 4 + j
+        if (
+            mean[punch] < STEADY_PUNCH
+            or min(q[punch] for q in self._recent) < STEADY_PUNCH - STEADY_DIP
+            or max(mean[upper], p[upper]) > STEADY_UPPER_MAX
+            or arms.moved(side) < STEADY_MOVED
+            or arms.height(side) > STEADY_HEIGHT
+            or arms.rising(side) > STEADY_RISING
+        ):
+            return settled
+        p = p.copy()
+        p[0] = 0.0
+        p[punch] = 1.0
         return p
 
     def _need(self, i: int) -> float:
