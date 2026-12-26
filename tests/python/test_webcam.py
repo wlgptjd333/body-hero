@@ -41,9 +41,9 @@ def pose(side="l", height=1.3, reach=0.0):
 class Arms:
     """움직임만 흉내 낸 ArmMotion"""
 
-    def __init__(self, jitter=0.02, height=1.3, moved=0.0, raised=0.0):
+    def __init__(self, jitter=0.02, height=1.3, moved=0.0, raised=0.0, rising=0.0):
         self.jitter = jitter
-        self._v = height, moved, raised
+        self._v = height, moved, raised, rising
 
     def height(self, side):
         return self._v[0]
@@ -53,6 +53,9 @@ class Arms:
 
     def raised(self, side):
         return self._v[2]
+
+    def rising(self, side):
+        return self._v[3]
 
 
 class Player:
@@ -173,6 +176,45 @@ class TornBetweenPunchAndUppercutTest(unittest.TestCase):
 
     def test_two_frames_are_not_enough(self):
         self.assertEqual(self.run_frames(torn(0.6, 0.35), Arms(height=-0.6, moved=1.6, raised=1.6), 2), [])
+
+
+class UnsurePunchTest(unittest.TestCase):
+    """확률이 기준에 못 미쳐도 팔이 올라와 멈춘 채 계속 펀치로 보이면 펀치로 인정한다"""
+
+    def run_frames(self, arms, n=3, p=0.7, upper=0.02, sensitivity="normal"):
+        d = ActionDecider(SENSITIVITIES[sensitivity])
+        t = 10.0
+        v = np.full(7, 0.001, np.float32)
+        v[2], v[4] = p, upper
+        v[0] = 1.0 - v[1:].sum()
+        out = []
+        for i in range(10 + n):
+            t += DT
+            a = d.step(probs("none") if i < 10 else v, Arms() if i < 10 else arms, t)
+            if a:
+                out.append(a)
+        return out
+
+    def test_steady_punch_counts_once(self):
+        self.assertEqual(self.run_frames(Arms(height=0.3, moved=0.8), 12), ["punch_l"])
+
+    def test_two_frames_are_not_enough(self):
+        self.assertEqual(self.run_frames(Arms(height=0.3, moved=0.8), 2), [])
+
+    def test_arm_that_did_not_move_is_ignored(self):
+        self.assertEqual(self.run_frames(Arms(height=0.3)), [])
+
+    def test_hanging_arm_is_ignored(self):
+        self.assertEqual(self.run_frames(Arms(height=1.0, moved=0.8)), [])
+
+    def test_hand_still_going_up_may_become_an_uppercut(self):
+        self.assertEqual(self.run_frames(Arms(height=0.3, moved=0.8, rising=0.3)), [])
+
+    def test_likely_uppercut_is_ignored(self):
+        self.assertEqual(self.run_frames(Arms(height=0.3, moved=0.8), upper=0.2), [])
+
+    def test_safe_sensitivity_waits_for_certainty(self):
+        self.assertEqual(self.run_frames(Arms(height=0.3, moved=0.8), 12, sensitivity="safe"), [])
 
 
 class PowerTest(unittest.TestCase):

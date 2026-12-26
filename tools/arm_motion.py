@@ -56,6 +56,11 @@ class ArmMotion:
         tr = self._track[side]
         return max((y - tr[-1][2] for _, _, y in tr), default=0.0)
 
+    def rising(self, side: str) -> float:
+        """지난 두 프레임 동안 손목이 올라온 높이. 내려가면 음수."""
+        tr = self._track[side]
+        return tr[-min(3, len(tr))][2] - tr[-1][2] if tr else 0.0
+
     def peak_speed(self, side: str, frames: int) -> float:
         """최근 frames 프레임의 최고 속도 (어깨 너비/초)"""
         return max(list(self._speeds[side])[-frames:], default=0.0)
