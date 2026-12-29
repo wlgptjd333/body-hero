@@ -3,7 +3,7 @@ extends "res://menu/popup.gd"
 
 const Figure := preload("res://menu/move_figure.gd")
 const Stars := preload("res://menu/stars.gd")
-const TABS: Array[String] = ["때리기와 피하기", "공격 읽기", "별과 땀", "웹캠 앞에 서기"]
+const TABS: Array[String] = ["때리기와 피하기", "공격 읽기", "별과 스웨트", "웹캠 앞에 서기"]
 const AREA := Vector2(430, 440)
 
 var _tab := 0
@@ -46,7 +46,7 @@ func _score(box: VBoxContainer) -> void:
 	var left := _column("별: 이기면 하나, 조건마다 하나 더", [["이기기", Stars.make(1, 13.0, 1)], ["%d초 안에 이기기" % stages.STAR_TIME_SEC, Stars.make(1, 13.0, 1)],
 		["%d콤보 넘기기" % stages.STAR_COMBO, Stars.make(1, 13.0, 1)], ["받은 피해 %d 아래로" % stages.STAR_DAMAGE, Stars.make(1, 13.0, 1)]])
 	left.add_child(UITheme.label("한 상대에게 세 개까지 받습니다.", "Caption"))
-	var right := _column("땀: 상점에서 쓰는 돈", [["움직이기", "1 kcal에 %d" % b.SWEAT_PER_KCAL],
+	var right := _column("스웨트: 상점에서 쓰는 동전", [["움직이기", "1 kcal에 %d" % b.SWEAT_PER_KCAL],
 		["이기기", " / ".join(b.DIFFICULTY.values().map(func(d: Dictionary) -> String: return "%s %d" % [d["label"], roundi(b.SWEAT_WIN * d["sweat"])]))],
 		["새로 받은 별", "하나에 %d" % b.SWEAT_NEW_STAR], ["오늘의 도전", "하나에 %d" % b.SWEAT_DAILY], ["업적", "하나에 10~100"]])
 	var row := UITheme.row([left, right])
@@ -66,7 +66,8 @@ func _score(box: VBoxContainer) -> void:
 func _column(title: String, lines: Array) -> VBoxContainer:
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = SIZE_EXPAND_FILL
-	v.add_child(UITheme.label(title, "Section"))
+	var head := UITheme.label(title, "Section")
+	v.add_child(UITheme.row([UITheme.coin(22), head]) if title.begins_with("스웨트") else head)
 	for l: Array in lines:
 		v.add_child(entry(l[0], l[1]))
 	return v

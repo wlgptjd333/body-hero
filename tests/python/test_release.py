@@ -8,6 +8,7 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 sys.path.insert(0, str(TOOLS))
+import build_python_embed  # noqa: E402
 import release  # noqa: E402
 
 
@@ -38,8 +39,14 @@ class Release(unittest.TestCase):
             with zipfile.ZipFile(Path(d) / "BodyHero.zip") as z:
                 names = set(z.namelist())
             self.assertIn("BodyHero/Body Hero.exe", names)
+            self.assertLessEqual({f"BodyHero/licenses/{n}.txt" for n in ("Body Hero", "Godot", "Pretendard", "BlackHanSans")}, names)
             for f in release.FILES:
                 self.assertIn(f"BodyHero/tools/{f}", names)
+
+    def test_wheel_files_land_in_site_packages(self):
+        self.assertEqual(build_python_embed.wheel_path("cv2/cv2.pyd"), "cv2/cv2.pyd")
+        self.assertEqual(build_python_embed.wheel_path("a-1.data/purelib/a/b.py"), "a/b.py")
+        self.assertIsNone(build_python_embed.wheel_path("a-1.data/scripts/a.exe"))
 
     def test_refuses_a_folder_without_the_game(self):
         with tempfile.TemporaryDirectory() as d, self.assertRaises(SystemExit):

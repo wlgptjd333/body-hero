@@ -26,7 +26,7 @@ python -m unittest discover tests/python        # 인식과 배포
 | 폴더 | 내용 |
 |---|---|
 | `autoload/` | 어디서나 쓰는 것: 진행 상황 `GameState`, 설정 `Settings`, 색과 글자 `UITheme`, 흔들림 `ScreenFx`, 효과음 `Sfx` |
-| `state/` | 저장되는 것을 하나씩 나눈 모듈(땀과 능력치, 상점, 업적, 도전, 운동, 전적)과 수치 `balance.gd` |
+| `state/` | 저장되는 것을 하나씩 나눈 모듈(스웨트와 능력치, 상점, 업적, 도전, 운동, 전적)과 수치 `balance.gd` |
 | `fight/` | 경기 화면 하나와 상대마다의 수치·대사 `stages/*.tres` |
 | `menu/` | 첫 화면과 창들. 창의 틀은 `popup.gd` |
 | `webcam/` | 인식 프로그램 켜고 끄기, UDP 받기, 뼈대 그리기 |
@@ -44,7 +44,7 @@ python -m unittest discover tests/python        # 인식과 배포
 키보드도 `fight.gd`의 `_on_action`으로 똑같이 들어옵니다. 세기는 동작보다 조금 늦게 정해지므로, 글러브가 닿는 순간 `WebcamLink.power(번호)`를 다시 읽어 피해를 정합니다.
 
 - `match_state.gd`는 경기 규칙만 알고 노드를 모릅니다. 그대로 테스트하려는 것이니 노드를 넣지 마세요.
-- 땀을 주는 곳은 `GameState`의 `finish_workout()`과 `win()`, 그리고 업적·도전 신호뿐입니다.
+- 스웨트를 주는 곳은 `GameState`의 `finish_workout()`과 `win()`, 그리고 업적·도전 신호뿐입니다.
 - 색과 글자 크기는 `ui_theme.gd`에서만 정하고, 화면은 `theme_type_variation`만 고릅니다.
 
 ## 함께 바꿀 것
@@ -72,13 +72,19 @@ python -m unittest discover tests/python        # 인식과 배포
 ## 배포하기
 
 1. Godot에서 Windows용으로 `build/BodyHero/`에 내보냅니다.
-2. 인식 프로그램을 넣고 zip으로 묶습니다.
+2. 함께 넣을 Windows용 파이썬을 만듭니다. `requirements.txt`가 바뀌지 않았으면 전에 만든 것을 그대로 씁니다.
 
 ```bash
-python tools/release.py build/BodyHero
+python tools/build_python_embed.py
 ```
 
-`--with-python`을 붙이면 파이썬까지 넣어, 받는 사람이 처음 켤 때 내려받지 않습니다. 파이썬 묶음 자체를 새로 만들 때만 Windows에서 `tools/build_python_embed.ps1`을 씁니다.
+3. 인식 프로그램과 파이썬을 넣고 zip으로 묶습니다.
+
+```bash
+python tools/release.py build/BodyHero --with-python
+```
+
+`--with-python`을 빼면 zip은 작아지지만 받는 사람이 처음 켤 때 파이썬을 내려받습니다. 버전 번호는 `project.godot`의 `config/version`과 `export_presets.cfg`에 있습니다.
 
 ## Godot에서 자주 틀리는 것
 

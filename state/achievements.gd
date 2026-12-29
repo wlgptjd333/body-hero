@@ -1,5 +1,5 @@
 extends "res://state/save_part.gd"
-## 업적. progress가 target에 닿으면 열리고, reward만큼 땀을 받는다(주는 일은 GameState가 한다).
+## 업적. progress가 target에 닿으면 열리고, reward만큼 스웨트를 받는다(주는 일은 GameState가 한다).
 ## id는 저장 파일에 남으므로 바꾸지 않는다. 숫자가 붙은 옛 id는 지금의 목표와 다를 수 있다.
 
 signal unlocked(id: String)

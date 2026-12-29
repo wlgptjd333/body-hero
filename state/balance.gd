@@ -6,13 +6,13 @@ const MAX_HP := 200.0
 const MAX_STAMINA := 100.0
 const STAMINA_REGEN := 10.0
 
-# --- 능력치 (단계마다 땀이 더 든다) ---
+# --- 능력치 (단계마다 스웨트가 더 든다) ---
 const UPGRADE_PRICES: Array[int] = [20, 40, 70, 110, 160]
 const UPGRADE_HP := 20.0
 const UPGRADE_STAMINA := 20.0
 const UPGRADE_REGEN := 2.0
 
-# --- 땀 ---
+# --- 스웨트 (재화) ---
 const SWEAT_PER_KCAL := 1.0        ## 져도 움직인 만큼은 받는다
 const SWEAT_WIN := 10              ## 난이도의 sweat를 곱한다
 const SWEAT_NEW_STAR := 5

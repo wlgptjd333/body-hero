@@ -179,3 +179,12 @@ func _broken_words(text: String) -> int:
 		if text[lines.get_line_range(i).x - 1] != " ":
 			n += 1
 	return n
+
+
+## 한글 글꼴이 없는 컴퓨터에서 네모로 깨지지 않게, 게임에 든 글꼴만으로 그릴 수 있어야 한다
+func test_shipped_fonts_draw_korean() -> void:
+	for name: String in ["Label", "Caption", "Button", "Title", "HudText", "KeyText"]:
+		var font := ThemeDB.get_default_theme().get_font("font", name)
+		if not ThemeDB.get_default_theme().has_font("font", name):
+			font = ThemeDB.get_default_theme().default_font
+		assert_true(font is FontFile and font.has_char("힣".unicode_at(0)) and font.has_char("뻗".unicode_at(0)), name)

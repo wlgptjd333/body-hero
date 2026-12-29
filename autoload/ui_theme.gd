@@ -16,6 +16,8 @@ const C_PANEL_SOFT := Color(0.075, 0.045, 0.04, 0.8)
 const C_PAPER := Color(0.85, 0.71, 0.5)   ## 그림이 놓이는 포장지
 const C_INK := Color(0.09, 0.05, 0.04)
 
+const SWEAT := "res://assets/textures/items/sweat.svg"   ## 재화 스웨트의 동전 그림
+const BODY_FONT := "res://assets/fonts/Pretendard-Medium.otf"   ## 컴퓨터에 한글 글꼴이 없어도 읽히도록 함께 넣는다
 const DISPLAY_FONT := "res://assets/fonts/BlackHanSans-Regular.ttf"
 ## 굵은 제목 글꼴을 쓰는 것들. 나머지는 읽기 쉬운 기본 글꼴
 const DISPLAY: Array[String] = ["Logo", "Title", "Section", "Count", "Combo", "Number", "Note", "HudText", "KeyText", "Stat", "StatGood", "BarText", "PrimaryButton", "ChosenButton", "MenuItem", "Tab", "TabOn"]
@@ -31,11 +33,14 @@ const BARS := {"EnemyBar": Color(0.95, 0.2, 0.27), "ChipBar": Color(1.0, 0.93, 0
 
 func _ready() -> void:
 	# 창(root)에만 걸면 CanvasLayer 아래의 UI에는 닿지 않아서 기본 테마에 합친다
-	ThemeDB.get_default_theme().merge_with(build())
+	var t := build()
+	ThemeDB.get_default_theme().merge_with(t)
+	ThemeDB.get_default_theme().default_font = t.default_font   # merge_with가 옮기지 않는다
 
 
 static func build() -> Theme:
 	var t := Theme.new()
+	t.default_font = _font(BODY_FONT)
 	t.default_font_size = 16
 	t.set_color("font_color", "Label", C_TEXT)
 	for name: String in LABELS:
@@ -47,7 +52,7 @@ static func build() -> Theme:
 	var above := StyleBoxEmpty.new()   # 제목은 위의 내용보다 아래 내용에 가깝게
 	above.content_margin_top = 7
 	t.set_stylebox("normal", "Section", above)
-	var font: Font = load(DISPLAY_FONT) if ResourceLoader.exists(DISPLAY_FONT) else null   # 새로 받은 저장소를 처음 가져오는 중에는 아직 없다
+	var font := _font(DISPLAY_FONT)
 	for name: String in DISPLAY:
 		if font:
 			t.set_font("font", name, font)
@@ -113,6 +118,10 @@ static func box(bg: Color, margin: float, border: Color = Color.TRANSPARENT, wid
 	s.set_border_width_all(width)
 	s.set_content_margin_all(margin)
 	return s
+
+
+static func _font(path: String) -> Font:
+	return load(path) if ResourceLoader.exists(path) else null   # 새로 받은 저장소를 처음 가져오는 중에는 아직 없다
 
 
 static func _button(t: Theme, name: String, bg: Color, font_size: int, skew: float = 0.0) -> void:
@@ -254,3 +263,35 @@ static func row(children: Array) -> HBoxContainer:
 	for c: Control in children:
 		h.add_child(c)
 	return h
+
+
+## 스웨트를 나타내는 동전과 숫자. 화면에는 이름 대신 늘 이 모양으로 보여 준다.
+static func sweat(amount: int, variation: String = "KeyText", sign: String = "") -> HBoxContainer:
+	var number := label("%s%d" % [sign, amount], variation)
+	number.size_flags_horizontal = Control.SIZE_FILL
+	number.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var h := row([coin(LABELS[variation][0] * 1.15), number])
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return h
+
+
+static func coin(size: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = load(SWEAT)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.custom_minimum_size = Vector2.ONE * roundf(size)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## 값이 적힌 단추 앞에 동전을 붙인다.
+static func with_coin(b: Button) -> Button:
+	b.icon = load(SWEAT)
+	b.add_theme_constant_override("icon_max_width", 22)
+	b.add_theme_constant_override("h_separation", 7)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT   # 가운데로 두면 동전과 숫자가 떨어진다
+	return b

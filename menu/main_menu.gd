@@ -65,10 +65,10 @@ func _show_today() -> void:
 	var w := GameState.workout
 	_today.add_child(UITheme.label("오늘의 운동", "Section"))
 	_goal("%.0f / %.0f kcal" % [w.today_kcal(), w.goal()], w.today_kcal(), w.goal())
-	_today.add_child(UITheme.label("오늘의 도전   하나에 땀 %d" % GameState.Balance.SWEAT_DAILY, "Section"))
+	_today.add_child(UITheme.row([UITheme.label("오늘의 도전", "Section"), UITheme.sweat(GameState.Balance.SWEAT_DAILY, "KeyText", "+")]))
 	for c: Dictionary in GameState.daily.list():
 		_goal(c["title"], c["current"], c["target"], c["completed"])
-	_today.add_child(UITheme.label("모은 땀 %d" % GameState.growth.sweat, "Section"))
+	_today.add_child(UITheme.sweat(GameState.growth.sweat, "HudText"))
 
 
 func _goal(text: String, value: float, target: float, done: bool = false) -> void:

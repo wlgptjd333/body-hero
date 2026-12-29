@@ -1,5 +1,5 @@
 extends "res://state/save_part.gd"
-## 오늘의 도전. 날마다 공격·방어·운동에서 하나씩, 모두 세 개를 뽑는다. 이루면 땀을 받는다(주는 일은 GameState가 한다).
+## 오늘의 도전. 날마다 공격·방어·운동에서 하나씩, 모두 세 개를 뽑는다. 이루면 스웨트를 받는다(주는 일은 GameState가 한다).
 
 signal completed(id: String)
 

@@ -53,7 +53,7 @@ func start_fight(id: String) -> void:
 	get_tree().change_scene_to_file("res://fight/fight.tscn")
 
 
-## 경기가 어떻게 끝나든(나가도) 한 번 부른다. 움직인 만큼 땀을 주고 {kcal, sweat}를 돌려준다.
+## 경기가 어떻게 끝나든(나가도) 한 번 부른다. 움직인 만큼 스웨트를 주고 {kcal, sweat}를 돌려준다.
 func finish_workout() -> Dictionary:
 	if not workout.is_active():
 		return {"kcal": workout.last_kcal, "sweat": 0}
@@ -65,7 +65,7 @@ func finish_workout() -> Dictionary:
 	return {"kcal": kcal, "sweat": earned}
 
 
-## 이겼을 때 별을 적고 땀을 준다. {stars, sweat}
+## 이겼을 때 별을 적고 스웨트를 준다. {stars, sweat}
 func win(id: String, sec: float, combo: int, damage: float) -> Dictionary:
 	var before := int(stages.stars.get(id, 0))
 	var got := stages.record_clear(id, sec, combo, damage)

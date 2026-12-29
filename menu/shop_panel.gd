@@ -1,5 +1,5 @@
 extends "res://menu/popup.gd"
-## 상점: 능력치, 한 경기에 쓰는 준비물, 글러브, 타격 효과. 모두 땀으로 산다.
+## 상점: 능력치, 한 경기에 쓰는 준비물, 글러브, 타격 효과. 모두 스웨트로 산다.
 
 const Picture := preload("res://menu/shop_picture.gd")
 const TABS: Array[String] = ["능력치", "준비물", "글러브", "타격 효과"]
@@ -7,20 +7,21 @@ const KINDS: Array[String] = ["", "buff", "glove", "hit_effect"]
 const AREA := Vector2(430, 440)
 
 var _tab := 0
-var _sweat := UITheme.label("", "Title")
+var _sweat := HBoxContainer.new()
 
 
 func _init() -> void:
 	super("상점", 1040, 600)
-	_sweat.add_theme_color_override("font_color", UITheme.C_WARN)
-	_sweat.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_head.add_child(_sweat)
 	_head.move_child(_sweat, 1)
 	_head.add_theme_constant_override("separation", 20)
 
 
 func _build(box: VBoxContainer) -> void:
-	_sweat.text = "땀 %d" % GameState.growth.sweat
+	for old: Node in _sweat.get_children():
+		_sweat.remove_child(old)
+		old.queue_free()
+	_sweat.add_child(UITheme.sweat(GameState.growth.sweat, "StatGood"))
 	tabs(TABS, _tab, func(i: int) -> void:
 		_tab = i
 		_picked_row = maxi(0, _looks_of(KINDS[i]).find(GameState.shop.equipped[KINDS[i]])) if i >= 2 else 0)
@@ -39,7 +40,9 @@ func _abilities(box: VBoxContainer) -> void:
 	for kind: String in g.KINDS:
 		var k: Dictionary = g.KINDS[kind]
 		var level: int = g.levels[kind]
-		var b := _wide(UITheme.button("다 올림" if g.is_full(kind) else "땀 %d" % g.price(kind), _do.bind(g.upgrade.bind(kind)), "", "ui_buy"))
+		var b := _wide(UITheme.button("다 올림" if g.is_full(kind) else str(g.price(kind)), _do.bind(g.upgrade.bind(kind)), "", "ui_buy"))
+		if not g.is_full(kind):
+			UITheme.with_coin(b)
 		b.disabled = not g.can_upgrade(kind)
 		var value := UITheme.label(_num(g.value(kind)) + k["unit"], "Stat")
 		value.size_flags_horizontal = SIZE_FILL
@@ -58,9 +61,9 @@ func _abilities(box: VBoxContainer) -> void:
 		row.add_child(UITheme.row([text, next, Picture.notches(level, steps), b]))
 		list.add_child(row)
 	box.add_child(list)
-	box.add_child(UITheme.label("땀은 움직인 만큼 나고, 이기거나 오늘의 도전과 업적을 이루면 더 받습니다.", "Caption"))
+	box.add_child(UITheme.label("스웨트는 움직인 만큼 쌓이고, 이기거나 오늘의 도전과 업적을 이루면 더 받습니다.", "Caption"))
 	if g.spent() > 0:
-		var back := UITheme.button("모두 되돌리고 땀 %d 돌려받기" % g.spent(), _do.bind(g.refund))
+		var back := UITheme.with_coin(UITheme.button("%d 돌려받고 처음으로" % g.spent(), _do.bind(g.refund)))
 		back.size_flags_horizontal = SIZE_SHRINK_END
 		box.add_child(back)
 
@@ -101,7 +104,7 @@ func _looks(box: VBoxContainer, kind: String) -> void:
 
 func _buy(id: String) -> Button:
 	var price: int = GameState.shop.ITEMS[id]["price"]
-	var b := _wide(UITheme.button("땀 %d" % price, _do.bind(GameState.shop.buy.bind(id, GameState.growth)), "", "ui_buy"))
+	var b := UITheme.with_coin(_wide(UITheme.button(str(price), _do.bind(GameState.shop.buy.bind(id, GameState.growth)), "", "ui_buy")))
 	b.disabled = GameState.growth.sweat < price
 	return b
 

@@ -76,7 +76,7 @@ func _ready() -> void:
 	WebcamLink.guard_changed.connect(func(_on: bool) -> void: _update_guard())
 	GameState.achievements.unlocked.connect(func(id: String) -> void:
 		_toast("업적   %s" % GameState.achievements.DEFS[id]["title"]))
-	GameState.daily.completed.connect(func(_id: String) -> void: _toast("오늘의 도전   땀 +%d" % GameState.Balance.SWEAT_DAILY))
+	GameState.daily.completed.connect(func(_id: String) -> void: _toast("오늘의 도전   스웨트 +%d" % GameState.Balance.SWEAT_DAILY))
 	_refresh_player()
 	_hud.set_combo(0)
 
@@ -369,7 +369,7 @@ func _finish(title: String, wait: float, forward: Array, said: String, won: Dict
 		["받은 피해", str(roundi(rules.damage_taken)), "%d 이하" % Stages.STAR_DAMAGE, win and rules.damage_taken <= Stages.STAR_DAMAGE],
 		["강타", "%d번" % rules.strong_hits, "", false],
 		["태운 열량", "%.0f kcal" % workout["kcal"], "", false],
-		["흘린 땀", "+%d" % (workout["sweat"] + won.get("sweat", 0)), "모두 %d" % GameState.growth.sweat, false],
+		["스웨트", "+%d" % (workout["sweat"] + won.get("sweat", 0)), "가진 것 %d" % GameState.growth.sweat, false],
 	]
 	await get_tree().create_timer(wait).timeout
 	_hud.hide()

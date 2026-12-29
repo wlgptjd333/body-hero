@@ -1,7 +1,7 @@
 """Godot에서 내보낸 폴더에 웹캠 인식 프로그램을 넣고, 나눠 줄 zip으로 묶는다.
 
     python tools/release.py build/BodyHero
-    python tools/release.py build/BodyHero --with-python   # 받는 사람이 파이썬을 따로 내려받지 않게
+    python tools/release.py build/BodyHero --with-python   # 받는 사람이 파이썬을 따로 내려받지 않게 (배포할 때)
 
 어느 운영체제에서나 된다. 파이썬 기본 기능만 쓴다.
 """
@@ -28,8 +28,10 @@ def copy_tools(export_dir: Path, with_python: bool) -> Path:
         shutil.copy2(TOOLS / name, dst / name)
     if with_python:
         if not (TOOLS / PYTHON / "python.exe").is_file():
-            sys.exit(f"{TOOLS / PYTHON}에 파이썬이 없습니다. 게임을 Windows에서 한 번 켜면 내려받습니다.")
+            sys.exit(f"{TOOLS / PYTHON}에 파이썬이 없습니다. 먼저 tools/build_python_embed.py로 만드세요.")
         shutil.copytree(TOOLS / PYTHON, dst / PYTHON, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(TOOLS.parent / "licenses", export_dir / "licenses", dirs_exist_ok=True, ignore=shutil.ignore_patterns(".*"))
+    shutil.copy2(TOOLS.parent / "LICENSE", export_dir / "licenses" / "Body Hero.txt")
     return dst
 
 
@@ -44,7 +46,7 @@ def make_zip(export_dir: Path) -> Path:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="내보낸 게임을 나눠 줄 zip으로 묶는다")
     ap.add_argument("export_dir", type=Path, help="Godot에서 내보낸 실행 파일이 있는 폴더")
-    ap.add_argument("--with-python", action="store_true", help="tools/python_embed도 넣는다 (zip이 훨씬 커진다)")
+    ap.add_argument("--with-python", action="store_true", help="tools/python_embed도 넣는다")
     a = ap.parse_args(argv)
     export_dir = a.export_dir.resolve()
     if not any(export_dir.glob("*.exe")):

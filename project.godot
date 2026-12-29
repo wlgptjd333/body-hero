@@ -10,12 +10,13 @@ config_version=5
 
 [application]
 
+config/version="2.0.0"
 config/name="Body Hero"
 config/tags=PackedStringArray("2d", "animation")
 run/main_scene="res://menu/main_menu.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 boot_splash/bg_color=Color(0.11, 0.11, 0.13, 1)
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 boot_splash/enabled=true
 
 [audio]

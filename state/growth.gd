@@ -1,5 +1,5 @@
 extends "res://state/save_part.gd"
-## 땀(재화)과 능력치. 땀은 움직인 만큼 나고, 이기거나 도전·업적을 이루면 더 받는다.
+## 스웨트(재화)와 능력치. 스웨트는 움직인 만큼 쌓이고, 이기거나 도전·업적을 이루면 더 받는다.
 
 const B := preload("res://state/balance.gd")
 const KINDS := {
@@ -8,7 +8,7 @@ const KINDS := {
 	"regen": {"name": "기력 회복", "base": B.STAMINA_REGEN, "step": B.UPGRADE_REGEN, "unit": "/초", "key": "up_rec"},
 }
 const VERSION := 2
-const OLD_SWEAT := 10        ## 예전 저장의 스웨트 하나를 땀 몇 방울로 바꿀지
+const OLD_SWEAT := 10        ## 예전 저장의 스웨트 하나를 지금의 몇으로 바꿀지
 const OLD_STEPS := 4         ## 예전 능력치 네 단계가 지금의 한 단계
 
 var sweat := 0
@@ -52,7 +52,7 @@ func upgrade(kind: String) -> bool:
 	return spend(cost)
 
 
-## 능력치에 쓴 땀을 모두 더한 값
+## 능력치에 쓴 스웨트를 모두 더한 값
 func spent() -> int:
 	var sum := 0
 	for k: String in levels:
@@ -85,7 +85,7 @@ func load_from(cfg: ConfigFile) -> void:
 		levels[k] = mini(levels[k], B.UPGRADE_PRICES.size())
 
 
-## 예전에는 20단계였고 단계마다 스웨트 1이었다. 같은 능력치로 옮기고, 나누어떨어지지 않은 단계는 땀으로 돌려준다.
+## 예전에는 20단계였고 단계마다 스웨트 1이었다. 같은 능력치로 옮기고, 나누어떨어지지 않은 단계는 스웨트로 돌려준다.
 func _convert_old() -> void:
 	sweat *= OLD_SWEAT
 	for k: String in KINDS:

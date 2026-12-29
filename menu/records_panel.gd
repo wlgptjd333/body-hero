@@ -116,7 +116,7 @@ func _achievement(d: Dictionary, n: int, got: bool) -> Control:
 		side = VBoxContainer.new()
 		side.size_flags_vertical = SIZE_SHRINK_CENTER
 		side.add_theme_constant_override("separation", 3)
-		side.add_child(_value("땀 %d" % d["reward"]))
+		side.add_child(UITheme.sweat(d["reward"]))
 		if d["target"] > 1:
 			side.add_child(bar(n, d["target"], 66.0, 6.0))
 			if n > 0:

@@ -169,7 +169,7 @@ func _me(list: Control) -> void:
 	line("성별", [options(w.GENDERS.values(), genders.find(w.gender),
 		func(i: int) -> void: w.set_body(w.height_cm, w.weight_kg, w.age, genders[i]))], "", list)
 	line("처음부터 다시 하기", [UITheme.button("정말 지우기" if _confirm_reset else "모두 지우기", _reset, "DangerButton")],
-		"되돌릴 수 없습니다. 한 번 더 누르면 지웁니다." if _confirm_reset else "전적, 땀, 산 물건, 업적, 운동 기록을 지웁니다.", list)
+		"되돌릴 수 없습니다. 한 번 더 누르면 지웁니다." if _confirm_reset else "전적, 스웨트, 산 물건, 업적, 운동 기록을 지웁니다.", list)
 
 
 func _reset() -> void:

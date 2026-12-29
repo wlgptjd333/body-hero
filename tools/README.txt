@@ -13,4 +13,4 @@ Body Hero 웹캠 동작 인식
   game_link.py          게임과 주고받기 (UDP)
   pose_model.py, .npz   동작 분류 모델
   pose_landmarker.task  자세 모델 (MediaPipe, Google)
-  python_embed/         파이썬. 처음 켤 때 자동으로 받습니다
+  python_embed/         파이썬. 없으면 처음 켤 때 자동으로 받습니다
