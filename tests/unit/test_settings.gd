@@ -73,6 +73,16 @@ func test_old_settings_file_is_read() -> void:
 	assert_true(s.fullscreen)
 	assert_eq(s.camera_index, 1)
 	assert_eq(s.sensitivity, "normal")
+	assert_eq(s.motion, 1.0)
+
+
+func test_motion_is_saved_and_scales_shaking() -> void:
+	s.set_motion(0.4)
+	var again := _make()
+	again._load()
+	assert_eq(again.motion, 0.4)
+	again.set_motion(7.0)
+	assert_eq(again.motion, 1.0, "모르는 값은 기본으로")
 
 
 func test_camera_change_is_announced_only_when_different() -> void:

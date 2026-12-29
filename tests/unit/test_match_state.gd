@@ -1,5 +1,5 @@
 extends GutTest
-## 경기 규칙: 피해, 콤보, 스태미너, 가드, 스쿼트, 버프
+## 경기 규칙: 피해, 콤보, 기력, 가드, 스쿼트, 도움
 
 const MatchState := preload("res://fight/match_state.gd")
 const B := preload("res://state/balance.gd")

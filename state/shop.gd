@@ -1,18 +1,21 @@
 extends "res://state/save_part.gd"
-## 상점: 글러브 색, 히트 이펙트(영구)와 다음 경기 버프(소모품).
+## 상점: 글러브와 타격 효과(계속 가짐), 다음 경기에 쓰는 준비물.
+## id는 저장 파일에 남으므로 이름을 바꿔도 그대로 둔다.
 
 const ITEMS := {
-	"glove_red": {"name": "붉은 글러브", "kind": "glove", "price": 5, "desc": "짙은 붉은색 글러브", "color": Color(0.6, 0.03, 0.12)},
-	"glove_blue": {"name": "푸른 글러브", "kind": "glove", "price": 5, "desc": "푸른색 글러브", "color": Color(0.25, 0.5, 1)},
-	"glove_gold": {"name": "황금 글러브", "kind": "glove", "price": 20, "desc": "화려한 황금 글러브", "color": Color(1, 0.7, 0.12)},
-	"buff_speed": {"name": "아드레날린", "kind": "buff", "price": 3, "desc": "다음 경기 공격력 +15%", "effect": {"damage_mul": 1.15}},
-	"buff_heal": {"name": "에너지 드링크", "kind": "buff", "price": 3, "desc": "다음 경기 최대 체력 +20%", "effect": {"max_hp_mul": 1.2}},
-	"buff_shield": {"name": "바세린", "kind": "buff", "price": 4, "desc": "다음 경기 첫 피해 1회 무효", "effect": {"shields": 1}},
-	"guard_mastery": {"name": "가드 마스터리", "kind": "buff", "price": 8, "desc": "다음 경기 가드하면 피해 0", "effect": {"guard_reduction": 1.0}},
-	"cyan_lightning": {"name": "청록 번개", "kind": "hit_effect", "price": 50, "desc": "청록색 타격 이펙트", "color": Color(0.3, 0.95, 1.0)},
-	"purple_shock": {"name": "보라 충격", "kind": "hit_effect", "price": 80, "desc": "보라색 타격 이펙트", "color": Color(0.8, 0.4, 1.0)},
-	"flame": {"name": "화염", "kind": "hit_effect", "price": 100, "desc": "불꽃 타격 이펙트", "color": Color(1.0, 0.45, 0.12)},
-	"golden_star": {"name": "금성", "kind": "hit_effect", "price": 120, "desc": "금색 타격 이펙트", "color": Color(1.0, 0.85, 0.3)},
+	"buff_speed": {"name": "붕대", "kind": "buff", "price": 15, "desc": "공격력 +15%", "effect": {"damage_mul": 1.15}},
+	"buff_heal": {"name": "이온 음료", "kind": "buff", "price": 15, "desc": "최대 체력 +20%", "effect": {"max_hp_mul": 1.2}},
+	"buff_shield": {"name": "마우스피스", "kind": "buff", "price": 20, "desc": "처음 맞는 한 대는 아프지 않음", "effect": {"shields": 1}},
+	"guard_mastery": {"name": "헤드기어", "kind": "buff", "price": 40, "desc": "가드하면 피해 없음 (붉은 고리는 조금 아픔)", "effect": {"guard_reduction": 1.0}},
+	"glove_red": {"name": "고추장", "kind": "glove", "price": 40, "color": Color(0.6, 0.03, 0.12)},
+	"glove_green": {"name": "깻잎", "kind": "glove", "price": 40, "color": Color(0.2, 0.52, 0.22)},
+	"glove_blue": {"name": "블루레모네이드", "kind": "glove", "price": 60, "color": Color(0.25, 0.5, 1)},
+	"glove_black": {"name": "흑임자", "kind": "glove", "price": 60, "color": Color(0.2, 0.19, 0.2)},
+	"glove_gold": {"name": "단무지", "kind": "glove", "price": 100, "color": Color(1, 0.7, 0.12)},
+	"cyan_lightning": {"name": "사이다", "kind": "hit_effect", "price": 80, "color": Color(0.45, 0.9, 0.95), "bits": "bubble"},
+	"purple_shock": {"name": "포도즙", "kind": "hit_effect", "price": 80, "color": Color(0.62, 0.3, 0.85), "bits": "drop"},
+	"golden_star": {"name": "참깨", "kind": "hit_effect", "price": 100, "color": Color(0.98, 0.84, 0.5), "bits": "seed"},
+	"flame": {"name": "불닭", "kind": "hit_effect", "price": 150, "color": Color(1.0, 0.27, 0.08), "bits": "flame"},
 }
 const DEFAULT_COLOR := {"glove": Color.WHITE, "hit_effect": Color(1.0, 0.62, 0.15)}
 const SAVE_KEY := {"glove": "equipped_glove_skin", "hit_effect": "equipped_hit_effect"}
@@ -20,6 +23,7 @@ const SAVE_KEY := {"glove": "equipped_glove_skin", "hit_effect": "equipped_hit_e
 var owned := {}
 var buffs := {}      ## 소모품 id -> 개수
 var equipped := {"glove": "", "hit_effect": ""}
+var just_used: Array[String] = []   ## 이번 경기에 쓴 준비물의 이름. 저장하지 않는다
 
 
 func of_kind(kind: String) -> Array:
@@ -48,17 +52,32 @@ func equip(kind: String, id: String) -> bool:
 
 
 func color(kind: String) -> Color:
-	var id: String = equipped[kind]
+	return color_of(kind, equipped[kind])
+
+
+func bits() -> String:
+	return bits_of(equipped["hit_effect"])
+
+
+## id가 ""이면 기본
+static func color_of(kind: String, id: String) -> Color:
 	return ITEMS[id]["color"] if ITEMS.has(id) else DEFAULT_COLOR[kind]
 
 
-## 가진 버프를 종류마다 하나씩 쓰고 효과를 합쳐 돌려준다. 경기 시작 때 한 번 부른다.
+## 타격 효과에서 튀는 조각의 모양 (hit_fx.gd의 BITS)
+static func bits_of(id: String) -> String:
+	return ITEMS.get(id, {}).get("bits", "dot")
+
+
+## 가진 준비물을 종류마다 하나씩 쓰고 효과를 합쳐 돌려준다. 경기 시작 때 한 번 부른다.
 func use_buffs() -> Dictionary:
 	var effect := {}
+	just_used = []
 	for id: String in buffs:
 		if buffs[id] > 0:
 			buffs[id] -= 1
 			effect.merge(ITEMS[id]["effect"], true)
+			just_used.append(ITEMS[id]["name"])
 	if not effect.is_empty():
 		changed.emit()
 	return effect

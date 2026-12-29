@@ -50,6 +50,10 @@ func tick(delta: float, guarding: bool) -> void:
 		_kcal += B.KCAL_GUARD_PER_SEC * delta if guarding else 0.0
 
 
+func is_active() -> bool:
+	return _active
+
+
 ## 경기 하나를 마치고 칼로리를 오늘 기록에 더한다. 두 번 불러도 한 번만 더한다.
 func end_session() -> float:
 	if not _active:
@@ -86,11 +90,6 @@ func bmi() -> float:
 	return weight_kg / pow(height_cm / 100.0, 2.0)
 
 
-func bmi_label() -> String:
-	var b := bmi()
-	return "저체중" if b < 18.5 else "정상" if b < 25.0 else "과체중" if b < 30.0 else "비만"
-
-
 func bmr() -> float:  # Mifflin-St Jeor
 	return 10.0 * weight_kg + 6.25 * height_cm - 5.0 * age + {"male": 5.0, "female": -161.0}.get(gender, -78.0)
 
@@ -120,6 +119,16 @@ func goal() -> float:
 func set_goal(kcal: float) -> void:
 	custom_goal = clampf(kcal, GOAL_MIN, GOAL_MAX) if kcal > 0.0 else 0.0
 	changed.emit()
+
+
+## 오늘까지 하루도 거르지 않고 운동한 날 수. 오늘 아직 안 했으면 어제까지를 센다.
+func streak() -> int:
+	var n := 0
+	var i := 0 if today_kcal() > 0.0 else 1
+	while float(daily_kcal.get(Day.ago(i), 0.0)) > 0.0:
+		n += 1
+		i += 1
+	return n
 
 
 func today_kcal() -> float:

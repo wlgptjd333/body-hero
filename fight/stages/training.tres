@@ -6,9 +6,9 @@
 [resource]
 script = ExtResource("1")
 id = "training"
-title = "훈련"
-monster = "훈련 상대"
-description = "맞아도 다치지 않는 연습 경기. 쓰러뜨려도 다시 일어난다."
+title = "몸풀기"
+monster = "연습 상대"
+description = "맞아도 다치지 않습니다. 쓰러뜨려도 다시 일어납니다."
 background = ExtResource("2")
 sprites = "res://assets/textures/characters/enemies/burger"
 enemy_position = Vector2(576, 280)

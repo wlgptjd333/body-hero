@@ -163,7 +163,7 @@ func test_boss_rages_at_half_and_attacks_faster() -> void:
 	e.hit(e.max_hp * 0.52, "punch_l")
 	assert_eq(e.state, e.State.RAGE)
 	e.hit(50.0, "punch_l")
-	assert_almost_eq(e.hp, e.max_hp * 0.48, 0.01, "분노 연출 중에는 맞지 않는다")
+	assert_almost_eq(e.hp, e.max_hp * 0.48, 0.01, "끓어오르는 동안에는 맞지 않는다")
 	_run(e.RAGE_SEC + 0.05)
 	assert_signal_emit_count(e, "enraged", 1)
 	assert_almost_eq(e._delay_mul, 0.6, 0.001)

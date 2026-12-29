@@ -192,10 +192,12 @@ func test_win_gives_reward_once_and_opens_result() -> void:
 	_key("punch_left")
 	await wait_until(func() -> bool: return f._overlay.visible, 3.0)
 	assert_eq(f.phase, f.Phase.OVER)
-	assert_eq(GameState.growth.sweat, 1)
+	assert_gte(GameState.growth.sweat, 10 + 5)
+	assert_true(GameState.achievements.done["first_blood"])
 	assert_gt(int(GameState.stages.stars["stage_1"]), 0)
 	assert_true(GameState.achievements.done["no_damage"])
-	assert_eq(f._overlay._title.text, "승리")
+	assert_eq(f._overlay._title.text, "오늘은 참았다")
+	assert_string_contains(f._overlay._body.text, f.config.line_beaten)
 	await wait_physics_frames(2)
 	for b: Button in f._overlay._buttons.get_children():
 		assert_true(f.get_viewport_rect().encloses(b.get_global_rect()), "단추가 화면 안에 있다: %s" % b.text)
@@ -208,13 +210,14 @@ func test_loss_records_no_clear() -> void:
 	await _open()
 	f._enemy.attack_landed.emit(999.0, false)
 	await wait_until(func() -> bool: return f._overlay.visible, 2.0)
-	assert_eq(f._overlay._title.text, "패배")
+	assert_eq(f._overlay._title.text, "결국 먹었다")
+	assert_string_contains(f._overlay._body.text, f.config.line_won)
 	assert_false(f._overlay._stars.visible)
 	assert_eq(GameState.stages.record("stage_1")["best_time"], -1.0)
-	assert_eq(GameState.growth.sweat, 0)
+	assert_false(GameState.achievements.done.has("first_blood"))
 
 
-func test_boss_offers_buff_chosen_by_punch() -> void:
+func test_boss_offers_help_chosen_by_punch() -> void:
 	await _open("stage_6")
 	f._enemy.hit(f._enemy.max_hp * 0.52, "punch_l")
 	await wait_until(func() -> bool: return f._overlay.visible, 3.0)

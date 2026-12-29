@@ -6,9 +6,12 @@
 [resource]
 script = ExtResource("1")
 id = "stage_1"
-title = "스테이지 1"
+title = "밤 9시"
 monster = "불고기 버거"
-description = "천천히 한 방씩 때린다. 가끔 나오는 강한 공격(붉은 고리)은 가드로 다 막히지 않으니 앉거나 어퍼컷으로 끊자."
+line = "저녁 먹은 지 세 시간이나 지났잖아."
+line_beaten = "포장해서 다시 올게…"
+line_won = "감자튀김도 불러야지."
+description = "한 방씩 천천히 때립니다. 붉은 고리가 뜨면 가드로는 다 막히지 않으니, 앉거나 어퍼컷으로 끊으세요."
 background = ExtResource("2")
 sprites = "res://assets/textures/characters/enemies/burger"
 enemy_position = Vector2(576, 280)

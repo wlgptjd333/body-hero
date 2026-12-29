@@ -4,8 +4,13 @@ extends Node
 signal camera_changed
 
 const SIZES: Array[Vector2i] = [Vector2i(1152, 648), Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
+const MOTIONS := {1.0: "그대로", 0.4: "약하게", 0.0: "끄기"}
 const BUSES := {"Master": "전체", "Music": "배경음악", "SFX": "효과음"}
-const SENSITIVITIES := {"safe": "안정", "normal": "기본", "fast": "민감"}
+const SENSITIVITIES := {
+	"safe": {"name": "차분하게", "desc": "헛나가는 주먹이 가장 적은 대신 조금 늦습니다."},
+	"normal": {"name": "보통", "desc": "빠르기와 정확도가 고릅니다. 먼저 이걸로 해 보세요."},
+	"fast": {"name": "예민하게", "desc": "작은 동작도 바로 잡지만 가끔 헛나갑니다."},
+}
 const KEY_ACTIONS := {
 	"punch_left": "왼손 펀치", "punch_right": "오른손 펀치", "upper_left": "왼손 어퍼컷",
 	"upper_right": "오른손 어퍼컷", "guard": "가드", "squat": "스쿼트",
@@ -14,6 +19,7 @@ const KEY_ACTIONS := {
 var window_size := SIZES[0]
 var fullscreen := false
 var volumes := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}
+var motion := 1.0          ## 화면 흔들림·번쩍임의 세기
 var camera_index := 0
 var sensitivity := "normal"
 var camera_preview := false
@@ -45,6 +51,11 @@ func apply_window() -> void:
 	if not fullscreen:
 		win.size = window_size
 		win.move_to_center()
+
+
+func set_motion(v: float) -> void:
+	motion = v if MOTIONS.has(v) else 1.0
+	_save()
 
 
 func set_volume(bus: String, v: float) -> void:
@@ -132,6 +143,8 @@ func _load() -> void:
 	var s := Vector2i(int(cfg.get_value("display", "width", 0)), int(cfg.get_value("display", "height", 0)))
 	window_size = s if s.x >= 640 and s.y >= 360 else SIZES[0]
 	fullscreen = int(cfg.get_value("display", "window_mode", 0)) != 0
+	var m := float(cfg.get_value("display", "motion", 1.0))
+	motion = m if MOTIONS.has(m) else 1.0
 	for bus: String in volumes:
 		volumes[bus] = clampf(float(cfg.get_value("audio", bus, 1.0)), 0.0, 1.0)
 	camera_index = clampi(int(cfg.get_value("camera", "index", 0)), 0, 9)
@@ -146,6 +159,7 @@ func _save() -> void:
 	cfg.set_value("display", "width", window_size.x)
 	cfg.set_value("display", "height", window_size.y)
 	cfg.set_value("display", "window_mode", int(fullscreen))
+	cfg.set_value("display", "motion", motion)
 	for bus: String in volumes:
 		cfg.set_value("audio", bus, volumes[bus])
 	cfg.set_value("camera", "index", camera_index)

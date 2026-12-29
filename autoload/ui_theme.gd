@@ -79,6 +79,11 @@ static func build() -> Theme:
 	wide.content_margin_top = 22
 	wide.content_margin_bottom = 22
 	t.set_stylebox("panel", "WideBand", wide)
+	t.set_type_variation("Said", "PanelContainer")
+	var said := box(Color(C_INK, 0.88), 8)
+	said.content_margin_left = 14
+	said.content_margin_right = 14
+	t.set_stylebox("panel", "Said", said)
 	t.set_type_variation("Paper", "PanelContainer")
 	t.set_stylebox("panel", "Paper", box(C_PAPER, 0, C_INK, 4))
 	# 메뉴판의 한 줄. 상자 대신 아래 선으로만 나누고, 고른 줄만 바탕을 깐다
@@ -91,6 +96,7 @@ static func build() -> Theme:
 		t.set_stylebox("panel", r[0], s)
 	for sep: String in ["VBoxContainer", "HBoxContainer"]:
 		t.set_constant("separation", sep, 10)
+	_slider(t)
 	_bar(t, "ProgressBar", C_WARN)
 	t.set_stylebox("background", "ProgressBar", _bar_box(Color(0.27, 0.19, 0.15)))   # 창 안의 얇은 막대는 빈 칸도 보이게
 	(t.get_stylebox("fill", "ProgressBar") as StyleBoxFlat).border_width_bottom = 0
@@ -175,6 +181,18 @@ static func _thumb(t: Theme, name: String, border: Color) -> void:
 	var s := box(Color.TRANSPARENT, 0, border, 4 if name == "ThumbOn" else 2)
 	s.draw_center = false
 	t.set_stylebox("panel", name, s)
+
+
+static func _slider(t: Theme) -> void:
+	for part: Array in [["slider", Color(0.27, 0.19, 0.15)], ["grabber_area", C_WARN], ["grabber_area_highlight", C_WARN]]:
+		var s := _bar_box(part[1])
+		s.content_margin_top = 5
+		s.content_margin_bottom = 5
+		t.set_stylebox(part[0], "HSlider", s)
+	var knob := Image.create_empty(14, 30, false, Image.FORMAT_RGBA8)
+	knob.fill(C_TEXT)
+	for icon: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		t.set_icon(icon, "HSlider", ImageTexture.create_from_image(knob))
 
 
 static func _bar(t: Theme, name: String, color: Color) -> void:

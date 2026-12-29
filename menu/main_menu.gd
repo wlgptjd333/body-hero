@@ -1,5 +1,5 @@
 extends Control
-## 첫 화면: 왼쪽에 제목과 메뉴, 가운데에 다음 상대, 오른쪽에 오늘의 운동.
+## 첫 화면: 왼쪽에 제목과 메뉴, 가운데에 다음 상대, 오른쪽에 오늘의 운동과 도전.
 
 const Popup_ := preload("res://menu/popup.gd")
 const Stars := preload("res://menu/stars.gd")
@@ -8,11 +8,11 @@ const PANELS := {
 	"상대 고르기": preload("res://menu/stage_select.gd"),
 	"상점": preload("res://menu/shop_panel.gd"),
 	"기록": preload("res://menu/records_panel.gd"),
-	"게임 방법": preload("res://menu/how_to_play_panel.gd"),
+	"하는 법": preload("res://menu/how_to_play_panel.gd"),
 	"설정": preload("res://menu/settings_panel.gd"),
 }
 
-const FRONT: Array[String] = ["Shade", "Shadow", "Enemy", "Next", "NextStars", "Logo", "Logo2", "Menu", "Today", "Webcam"]
+const FRONT: Array[String] = ["Shade", "Shadow", "Enemy", "Hour", "Next", "NextStars", "Logo", "Logo2", "Tagline", "Menu", "Today", "Webcam"]
 
 var _clock := 0.0
 
@@ -33,13 +33,14 @@ func _ready() -> void:
 	for name: String in PANELS:
 		_item(name, _open.bind(PANELS[name]))
 		if name == "상대 고르기":
-			_item("훈련", GameState.start_fight.bind(s.TRAINING))
+			_item("몸풀기", GameState.start_fight.bind(s.TRAINING))
 	_item("끝내기", _quit)
 	start.grab_focus()
 	$Background.texture = next.background
 	_enemy.sprite_frames = Enemy.build_frames(next.sprites)
 	_enemy.play("idle")
 	$Shadow.position = _enemy.position + Vector2(0, next.feet * _enemy.scale.y)
+	$Hour.text = next.title
 	$Next.text = next.monster
 	$NextStars.add_child(Stars.make(int(s.stars.get(s.last_played, 0)), 15.0))
 	_show_today()
@@ -64,16 +65,16 @@ func _show_today() -> void:
 	var w := GameState.workout
 	_today.add_child(UITheme.label("오늘의 운동", "Section"))
 	_goal("%.0f / %.0f kcal" % [w.today_kcal(), w.goal()], w.today_kcal(), w.goal())
-	_today.add_child(UITheme.label("오늘의 도전", "Section"))
-	for c: Dictionary in GameState.daily.list(w.today_kcal()):
+	_today.add_child(UITheme.label("오늘의 도전   하나에 땀 %d" % GameState.Balance.SWEAT_DAILY, "Section"))
+	for c: Dictionary in GameState.daily.list():
 		_goal(c["title"], c["current"], c["target"], c["completed"])
-	_today.add_child(UITheme.label("스웨트 %d" % GameState.growth.sweat, "Section"))
+	_today.add_child(UITheme.label("모은 땀 %d" % GameState.growth.sweat, "Section"))
 
 
 func _goal(text: String, value: float, target: float, done: bool = false) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
-	v.add_child(UITheme.label(text + "   끝" if done else text, "KeyText" if done else ""))
+	v.add_child(UITheme.label(text + "   완료" if done else text, "KeyText" if done else ""))
 	v.add_child(Popup_.bar(value, target, 0.0, 8.0))
 	_today.add_child(v)
 

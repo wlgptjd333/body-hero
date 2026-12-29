@@ -75,9 +75,9 @@ func test_old_save_file_is_kept() -> void:
 	assert_eq(g.stages.last_played, "stage_3")
 	assert_eq(g.stages.stars["stage_1"], 3)
 	assert_eq(g.stages.record("stage_1"), {"best_time": 21.5, "best_combo": 25, "least_dmg": 0.0})
-	assert_eq(g.stages.record("stage_2")["best_time"], -1.0, "깬 적 없는 스테이지의 기록은 버린다")
-	assert_eq(g.growth.sweat, 7)
-	assert_eq(g.growth.value("hp"), 215.0)
+	assert_eq(g.stages.record("stage_2")["best_time"], -1.0, "이긴 적 없는 상대의 기록은 버린다")
+	assert_eq(g.growth.sweat, 130, "스웨트 7과, 다섯 단계 중 하나를 못 채운 능력치 3+2+1을 땀으로")
+	assert_eq(g.growth.value("hp"), 200.0)
 	assert_eq(g.difficulty, "hard")
 	assert_true(g.achievements.done["first_blood"])
 	assert_eq(g.achievements.progress["punch_100"], 24)
@@ -114,20 +114,56 @@ func test_change_marks_save_and_quit_writes_it() -> void:
 	assert_eq(_new_state().growth.sweat, 5)
 
 
-func test_upgrades_cost_and_refund() -> void:
-	g.growth.add_sweat(2)
+func test_old_upgrades_keep_their_value() -> void:
+	_write_old_save()
+	var c := ConfigFile.new()
+	c.load(PATH)
+	c.set_value("meta", "up_hp", 20)
+	c.set_value("meta", "up_sta", 6)
+	c.set_value("meta", "up_rec", 0)
+	c.save(PATH)
+	g.load_from_disk()
+	assert_eq(g.growth.value("hp"), 300.0, "예전에도 다 올리면 300이었다")
+	assert_eq(g.growth.value("stamina"), 120.0)
+	assert_eq(g.growth.sweat, 70 + 20)
+	g.save_now()
+	g.load_from_disk()
+	assert_eq([g.growth.value("hp"), g.growth.sweat], [300.0, 90], "두 번 바꾸지 않는다")
+
+
+func test_upgrades_get_dearer_and_refund_everything() -> void:
+	g.growth.add_sweat(65)
 	assert_true(g.growth.upgrade("hp"))
-	assert_true(g.growth.upgrade("regen"))
-	assert_false(g.growth.upgrade("hp"), "스웨트가 없다")
-	assert_eq(g.growth.value("hp"), 205.0)
+	assert_true(g.growth.upgrade("hp"))
+	assert_eq(g.growth.sweat, 5)
+	assert_false(g.growth.upgrade("regen"), "땀이 모자라다")
+	assert_eq(g.growth.value("hp"), 240.0)
 	g.growth.refund()
-	assert_eq(g.growth.sweat, 2)
+	assert_eq(g.growth.sweat, 65)
 	assert_eq(g.growth.value("hp"), 200.0)
+	g.growth.levels["hp"] = 5
+	g.growth.sweat = 9999
+	assert_false(g.growth.upgrade("hp"), "다 올렸다")
+	assert_eq(g.growth.sweat, 9999)
+
+
+func test_sweat_from_moving_winning_and_stars() -> void:
+	g.workout.start_session()
+	g.workout.add_action("punch_l")
+	g.workout.tick(600.0, false)
+	var moved: Dictionary = g.finish_workout()
+	assert_eq(moved["sweat"], roundi(moved["kcal"]))
+	assert_eq(g.growth.sweat, moved["sweat"], "져도 움직인 만큼은 받는다")
+	assert_eq(g.finish_workout()["sweat"], 0, "두 번 받지 않는다")
+	assert_eq(g.win("stage_1", 100.0, 3, 90.0), {"stars": 1, "sweat": 15})
+	assert_eq(g.win("stage_1", 100.0, 3, 90.0), {"stars": 1, "sweat": 10}, "이미 받은 별에는 더 주지 않는다")
+	g.difficulty = "hard"
+	assert_eq(g.win("stage_1", 40.0, 25, 10.0), {"stars": 3, "sweat": 30})
 
 
 func test_shop_buy_equip_and_use() -> void:
 	assert_false(g.shop.buy("glove_red", g.growth))
-	g.growth.add_sweat(12)
+	g.growth.add_sweat(75)
 	assert_true(g.shop.buy("glove_red", g.growth))
 	assert_false(g.shop.buy("glove_red", g.growth), "이미 있다")
 	assert_true(g.shop.equip("glove", "glove_red"))
@@ -137,7 +173,9 @@ func test_shop_buy_equip_and_use() -> void:
 	g.shop.buy("buff_shield", g.growth)
 	assert_eq(g.growth.sweat, 0)
 	assert_eq(g.shop.use_buffs(), {"damage_mul": 1.15, "shields": 1})
+	assert_eq(g.shop.just_used, ["붕대", "마우스피스"] as Array[String])
 	assert_eq(g.shop.use_buffs(), {}, "한 경기에 하나씩 쓴다")
+	assert_eq(g.shop.just_used, [] as Array[String])
 
 
 func test_achievement_unlocks_once() -> void:
@@ -152,18 +190,66 @@ func test_achievement_unlocks_once() -> void:
 	assert_eq(g.achievements.progress["combo_30"], 5, "줄어들지 않는다")
 
 
+func test_achievements_pay_once() -> void:
+	g.achievements.reach("combo_10", 10)
+	g.achievements.reach("combo_10", 11)
+	assert_eq(g.growth.sweat, g.achievements.DEFS["combo_10"]["reward"])
+
+
+func test_every_group_has_as_many_achievements() -> void:
+	for group: String in g.achievements.GROUPS:
+		assert_eq(g.achievements.in_group(group).size(), g.achievements.DEFS.size() / g.achievements.GROUPS.size(), group)
+
+
+func test_boss_and_all_clear_achievements() -> void:
+	for id: String in g.stages.IDS:
+		g.win(id, 100.0, 3, 90.0)
+	assert_true(g.achievements.done["all_clear"])
+	assert_false(g.achievements.done.has("hot_boss"), "보통맛이었다")
+	g.difficulty = "hard"
+	g.win("stage_6", 40.0, 25, 0.0)
+	assert_true(g.achievements.done["hot_boss"])
+	assert_eq(g.achievements.progress["all_stars"], 8)
+
+
+func test_streak_counts_back_from_today() -> void:
+	var w: RefCounted = g.workout
+	assert_eq(w.streak(), 0)
+	for i: int in [1, 2, 3, 5]:
+		w.daily_kcal[Day.ago(i)] = 10.0
+	assert_eq(w.streak(), 3, "오늘 아직 안 했으면 어제까지")
+	w.daily_kcal[Day.today()] = 10.0
+	assert_eq(w.streak(), 4)
+
+
 func test_daily_challenges() -> void:
-	assert_eq(g.daily.list(0.0).size(), 3)
-	g.daily.picks = ["punches_12", "kcal_40", "sessions_1"] as Array[String]
-	for i: int in 13:
-		g.daily.add("punch")
-	g.daily.add("session")
-	var l: Array = g.daily.list(10.0)
-	assert_eq([l[0]["current"], l[0]["completed"]], [12, true])
-	assert_eq([l[1]["current"], l[1]["completed"]], [10, false])
-	assert_true(l[2]["completed"])
+	watch_signals(g.daily)
+	assert_eq(g.daily.list().size(), 3)
+	g.daily.picks = ["land_upper", "do_squat", "burn_kcal"] as Array[String]
+	for i: int in 31:
+		g.daily.add("upper")
+	g.daily.reach("kcal", 10)
+	g.daily.reach("kcal", 7)
+	var l: Array = g.daily.list()
+	assert_eq([l[0]["current"], l[0]["completed"]], [30, true])
+	assert_eq([l[1]["current"], l[1]["completed"]], [0, false])
+	assert_eq([l[2]["current"], l[2]["completed"]], [10, false], "오늘의 값은 줄어들지 않는다")
+	assert_signal_emit_count(g.daily, "completed", 1)
+	assert_eq(g.growth.sweat, g.Balance.SWEAT_DAILY)
 	g.daily.date = "2020-01-01"
-	assert_eq(g.daily.list(0.0)[0]["current"], 0, "날이 바뀌면 새로 시작")
+	assert_eq(g.daily.list()[0]["current"], 0, "날이 바뀌면 새로 시작")
+
+
+func test_old_daily_challenges_are_replaced() -> void:
+	var c := ConfigFile.new()
+	c.set_value("daily_challenges", "date", Day.today())
+	for i: int in 3:
+		c.set_value("daily_challenges", "pick_%d" % i, ["punches_12", "kcal_40", "sessions_1"][i])
+	c.save(PATH)
+	g.load_from_disk()
+	var titles: Array = g.daily.list().map(func(d: Dictionary) -> String: return d["title"])
+	assert_eq(titles.size(), 3)
+	assert_does_not_have(titles, "")
 
 
 func test_stage_stars_and_records() -> void:
@@ -176,6 +262,16 @@ func test_stage_stars_and_records() -> void:
 	assert_eq(g.stages.next_id("stage_6"), "")
 
 
+func test_every_shop_item_can_be_shown() -> void:
+	for id: String in g.shop.ITEMS:
+		var item: Dictionary = g.shop.ITEMS[id]
+		match item["kind"]:
+			"buff":
+				assert_true(ResourceLoader.exists("res://assets/textures/items/%s.svg" % id), id)
+			"hit_effect":
+				assert_has(preload("res://fight/hit_fx.gd").BITS, item["bits"])
+
+
 func test_every_stage_has_config_and_art() -> void:
 	for id: String in g.stages.IDS + [g.stages.TRAINING]:
 		var c: StageConfig = g.stages.config(id)
@@ -183,6 +279,8 @@ func test_every_stage_has_config_and_art() -> void:
 		assert_not_null(c.background, id)
 		assert_not_null(c.portrait(), id)
 		assert_ne(c.description, "", id)
+		if id != g.stages.TRAINING:
+			assert_false("" in [c.title, c.line, c.line_beaten, c.line_won], "%s의 말" % id)
 
 
 func test_session_counts_whole_time_and_only_once() -> void:

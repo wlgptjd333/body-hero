@@ -1,5 +1,5 @@
 extends CanvasLayer
-## 일시정지·승리·패배·버프 선택에 함께 쓰는 창. 화면을 가로지르는 띠 하나에 모두 담는다.
+## 일시정지·승패·보스전 도움 고르기에 함께 쓰는 창. 화면을 가로지르는 띠 하나에 모두 담는다.
 ## 첫 번째 단추는 왼손, 두 번째 단추는 오른손 공격으로도 고를 수 있다(카메라 앞에서 마우스까지 가지 않도록).
 
 const ARM_SEC := 1.0   ## 창이 뜨기 전에 날린 주먹으로 바로 골라지지 않게 기다리는 시간
@@ -48,7 +48,7 @@ func open(title: String, body: String, choices: Array, by_hand: bool = true, res
 		_stats.add_child(_stat(s[0], s[1], s[2], s[3]))
 	for i: int in choices.size():
 		_choices.append(choices[i][1])
-		# 버프처럼 어느 쪽도 정답이 아닌 선택은 둘 다 같은 모양으로 보여 준다
+		# 보스전 도움처럼 어느 쪽도 정답이 아닌 선택은 둘 다 같은 모양으로 보여 준다
 		var main := i == 0 or (by_hand and result.is_empty())
 		var b := UITheme.button(choices[i][0], choose.bind(i), "PrimaryButton" if main else "", "")
 		b.custom_minimum_size = Vector2(170, 52)
@@ -100,7 +100,7 @@ func _show_stars(count: int) -> void:
 
 func _stat(name: String, value: String, goal: String, reached: bool) -> Control:
 	var v := VBoxContainer.new()
-	v.custom_minimum_size.x = 160
+	v.custom_minimum_size.x = 150
 	v.add_theme_constant_override("separation", 0)
 	for part: Array in [[name, "Caption"], [value, "StatGood" if reached else "Stat"], [goal, "Caption"]]:
 		var l := UITheme.label(part[0], part[1])

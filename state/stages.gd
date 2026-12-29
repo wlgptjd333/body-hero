@@ -1,5 +1,5 @@
 extends "res://state/save_part.gd"
-## 스테이지 목록과 별·기록. 각 스테이지의 수치와 그림은 fight/stages/<id>.tres에 있다.
+## 상대 목록과 별·기록. 각 상대의 수치와 그림은 fight/stages/<id>.tres에 있다.
 
 const IDS: Array[String] = ["stage_1", "stage_2", "stage_3", "stage_4", "stage_5", "stage_6"]
 const TRAINING := "training"
@@ -25,7 +25,15 @@ func next_id(id: String) -> String:
 	return IDS[i + 1] if i >= 0 and i + 1 < IDS.size() else ""
 
 
-## 클리어하면 별 1개, 조건(시간·콤보·피해) 하나마다 1개 더. 최대 3개.
+func total_stars() -> int:
+	return IDS.reduce(func(sum: int, id: String) -> int: return sum + int(stars.get(id, 0)), 0)
+
+
+func cleared() -> int:
+	return IDS.filter(func(id: String) -> bool: return int(stars.get(id, 0)) > 0).size()
+
+
+## 이기면 별 1개, 조건(시간·콤보·피해) 하나마다 1개 더. 최대 3개.
 static func rate(sec: float, combo: int, damage: float) -> int:
 	return mini(3, 1 + int(sec <= STAR_TIME_SEC) + int(combo >= STAR_COMBO) + int(damage <= STAR_DAMAGE))
 
@@ -60,7 +68,7 @@ func set_last_played(id: String) -> void:
 static func time_text(sec: float) -> String:
 	if sec < 0.0:
 		return "기록 없음"
-	return "%.2f초" % sec if sec < 60.0 else "%d분 %.2f초" % [int(sec / 60.0), fmod(sec, 60.0)]
+	return "%.1f초" % sec if sec < 60.0 else "%d분 %.1f초" % [int(sec / 60.0), fmod(sec, 60.0)]
 
 
 func save_to(cfg: ConfigFile) -> void:
@@ -86,7 +94,7 @@ func load_from(cfg: ConfigFile) -> void:
 	for id: String in IDS:
 		if cfg.has_section_key("stage_stars", id):
 			stars[id] = clampi(int(cfg.get_value("stage_stars", id)), 0, 3)
-		# v1.1까지는 진 경기도 기록했다. 별이 없는 스테이지는 깬 적이 없으므로 버린다
+		# v1.1까지는 진 경기도 기록했다. 별이 없는 상대는 이긴 적이 없으므로 버린다
 		if stars.get(id, 0) > 0:
 			var r := record(id)
 			r["best_time"] = float(cfg.get_value("stage_records", id + "_best_time", -1.0))

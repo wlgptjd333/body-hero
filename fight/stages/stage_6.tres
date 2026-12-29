@@ -6,9 +6,12 @@
 [resource]
 script = ExtResource("1")
 id = "stage_6"
-title = "보스"
+title = "새벽 2시"
 monster = "마라탕"
-description = "지금까지의 기술을 모두 쓴다. 체력이 절반이 되면 분노해서 더 빨라진다."
+line = "몇 단계까지 버틸래?"
+line_beaten = "내일 아침까지 버틸 줄이야…"
+line_won = "내일 속 좀 쓰릴 거야."
+description = "앞의 상대들이 쓰던 기술을 모두 씁니다. 체력이 절반이 되면 끓어올라서 더 빨라집니다."
 background = ExtResource("2")
 sprites = "res://assets/textures/characters/enemies/malatang"
 enemy_position = Vector2(576, 260)

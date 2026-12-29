@@ -97,7 +97,7 @@ dev는 앞 차수에서 이미 본 자료라 새 확인이 아닙니다. 줄인 
 
 직선 펀치 사진 2장은 4차에서도 놓칩니다. 팔을 뻗은 채 5프레임 끊긴 시험에서 두 번 나간 것은 80번 중 7번입니다(배포 모델, `check_bridge.py`).
 
-민감도 세 단계의 수치는 [`docs/adr/0003`](../../docs/adr/0003-instant-model-only.md)에 있습니다.
+민감도 세 단계의 수치는 [`docs/recognition.md`](../../docs/recognition.md)에 있습니다.
 
 아래는 3차까지의 기록입니다. 본문의 `udp_send_webcam_ml.py`는 지금의 `tools/webcam_bridge.py`이고, 프로필은 민감도로 바뀌었습니다.
 

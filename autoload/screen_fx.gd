@@ -47,6 +47,7 @@ func _process(delta: float) -> void:
 
 ## 더 센 흔들림이 남아 있으면 약한 흔들림은 무시한다.
 func shake(power: float, sec: float) -> void:
+	power *= Settings.motion
 	if _shake_left > 0.0 and power < _shake * _shake_left / _shake_sec:
 		return
 	_shake = power
@@ -82,7 +83,7 @@ func zoom(amount: float, sec: float = 0.2) -> void:
 		return
 	if _zoom:
 		_zoom.kill()
-	cam.zoom = Vector2.ONE * (1.0 + amount)
+	cam.zoom = Vector2.ONE * (1.0 + amount * Settings.motion)
 	_zoom = cam.create_tween()
 	_zoom.tween_property(cam, "zoom", Vector2.ONE, sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -91,7 +92,7 @@ func zoom(amount: float, sec: float = 0.2) -> void:
 func wipe(sec: float = 0.4) -> void:
 	var view := get_viewport().get_visible_rect().size
 	var lean := view.y * 0.35
-	_curtain.color = Color(0.03, 0.02, 0.05)
+	_curtain.color = UITheme.C_INK
 	_curtain.polygon = PackedVector2Array([Vector2(-lean, 0), Vector2(view.x + lean, 0), Vector2(view.x + lean, view.y), Vector2(-lean * 2.0, view.y)])
 	_curtain.position = Vector2.ZERO
 	_curtain.show()
@@ -106,7 +107,7 @@ func wipe(sec: float = 0.4) -> void:
 func flash(color: Color, sec: float, alpha: float = 0.35) -> void:
 	if _flash_tween:
 		_flash_tween.kill()
-	_flash.color = Color(color, alpha)
+	_flash.color = Color(color, alpha * Settings.motion)
 	_flash.visible = true
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(_flash, "color:a", 0.0, sec)

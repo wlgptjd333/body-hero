@@ -1,5 +1,5 @@
 extends RefCounted
-## 경기 하나의 규칙과 수치: 체력, 스태미너, 콤보, 가드, 버프. 노드를 모르므로 그대로 테스트할 수 있다.
+## 경기 하나의 규칙과 수치: 체력, 기력, 콤보, 가드, 도움. 노드를 모르므로 그대로 테스트할 수 있다.
 
 signal hp_changed
 signal stamina_changed
@@ -10,7 +10,7 @@ const B := preload("res://state/balance.gd")
 enum Power { WEAK, NORMAL, STRONG }
 enum Defense { HIT, GUARD, PERFECT, DODGE, SHIELD }
 
-## 상점 소모품과 보스전 선택 버프가 바꾸는 값
+## 상점의 준비물과 보스전에서 고른 도움이 바꾸는 값
 var damage_mul := 1.0
 var stamina_cost_mul := 1.0
 var regen_mul := 1.0
@@ -45,7 +45,7 @@ func setup(p_max_hp: float, p_max_stamina: float, p_regen: float, effect: Dictio
 	stamina = max_stamina
 
 
-## 버프 효과를 더한다. 키는 위 변수 이름과 같고, max_hp_mul만 체력을 늘리며 그만큼 회복도 시킨다.
+## 준비물이나 도움의 효과를 더한다. 키는 위 변수 이름과 같고, max_hp_mul만 체력을 늘리며 그만큼 회복도 시킨다.
 func apply(effect: Dictionary) -> void:
 	for k: String in effect:
 		match k:
@@ -75,7 +75,7 @@ func tick(delta: float) -> void:
 
 # ── 공격 ──
 
-## 공격 한 번의 스태미너를 쓰고 세기(1.0 또는 지친 주먹)를 돌려준다. 지쳐도 주먹은 항상 나간다.
+## 공격 한 번의 기력을 쓰고 세기(1.0 또는 지친 주먹)를 돌려준다. 지쳐도 주먹은 항상 나간다.
 func spend_attack(action: String) -> float:
 	var cost := (B.UPPER_STAMINA if action.begins_with("upper") else B.PUNCH_STAMINA) * stamina_cost_mul
 	if stamina < cost:

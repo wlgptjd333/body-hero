@@ -51,7 +51,7 @@ func test_picking_an_opponent_shows_it_and_keeps_last_played() -> void:
 	p._picked = "stage_4"
 	p.refresh()
 	var texts := p.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
-	assert_has(texts, "스테이지 4\n피자")
+	assert_has(texts, "자정\n피자")
 	assert_has(_buttons(p), "싸우기")
 	assert_eq(GameState.stages.last_played, last, "고르기만 해서는 기록이 바뀌지 않는다")
 
@@ -75,19 +75,21 @@ func test_record_tabs() -> void:
 		assert_gt(p.find_children("*", "Label", true, false).size(), 8, p.TABS[i])
 
 
-func test_settings_shows_only_what_is_needed() -> void:
+func test_webcam_settings_show_a_live_view_and_three_choices() -> void:
 	var p: Control = load("res://menu/settings_panel.gd").new()
 	add_child_autofree(p)
-	var sections := p.find_children("*", "Label", true, false) \
-		.filter(func(l: Label) -> bool: return l.theme_type_variation == "Section").map(func(l: Label) -> String: return l.text)
-	assert_eq(sections, ["웹캠", "화면", "소리", "내 몸 정보 (칼로리 계산용)", "키보드", "초기화"])
+	await wait_physics_frames(2)
+	var views := p.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.get_script() == load("res://webcam/pose_view.gd"))
+	assert_eq(views.size(), 1)
+	assert_eq(views[0]._label.text, WebcamLink.status_text())
 	assert_has(_buttons(p), "다시 찾기")
+	assert_eq(_buttons(p).count("고르기"), Settings.SENSITIVITIES.size() - 1)
 
 
 func test_reset_needs_two_presses() -> void:
 	var p: Control = load("res://menu/settings_panel.gd").new()
 	add_child_autofree(p)
-	p._confirm_reset = false
+	p._tab = p.TABS.find("내 정보")
 	p.refresh()
 	assert_has(_buttons(p), "모두 지우기")
 	p._confirm_reset = true
@@ -98,7 +100,7 @@ func test_reset_needs_two_presses() -> void:
 ## 창마다 갈래를 모두 열어 보고, 단추가 창 밖으로 나가거나 스크롤해야 보이지 않는지
 func test_tabs_fit_without_scrolling() -> void:
 	GameState.growth.levels["hp"] = 3   # 되돌리기 단추까지 보이게
-	for path: String in ["shop_panel", "how_to_play_panel", "records_panel"]:
+	for path: String in ["shop_panel", "how_to_play_panel", "records_panel", "settings_panel"]:
 		var p: Control = load("res://menu/%s.gd" % path).new()
 		add_child_autofree(p)
 		for i: int in p.TABS.size():
@@ -118,14 +120,14 @@ func test_default_glove_takes_the_bought_one_off() -> void:
 	add_child_autofree(p)
 	p._tab = 2
 	p.refresh()
-	var first: Button = p.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "장착")[0]
+	var first: Button = p.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "쓰기")[0]
 	first.pressed.emit()
 	assert_eq(shop.equipped["glove"], "")
 	shop.reset()
 
 
 func test_keyboard_focus_stays_after_buying() -> void:
-	GameState.growth.sweat = 5
+	GameState.growth.sweat = 50
 	var p: Control = load("res://menu/shop_panel.gd").new()
 	add_child_autofree(p)
 	p._buttons()[5].grab_focus()

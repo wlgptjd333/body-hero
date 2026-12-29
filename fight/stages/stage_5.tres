@@ -6,9 +6,12 @@
 [resource]
 script = ExtResource("1")
 id = "stage_5"
-title = "스테이지 5"
+title = "새벽 1시"
 monster = "치킨"
-description = "때리는 척 속인 뒤에 진짜로 때린다. 서두르지 말고 두 번째를 노리자."
+line = "반반으로 할까? 무도 많이 줄게."
+line_beaten = "쿠폰 열 장이나 모았는데…"
+line_won = "맥주도 시켰지?"
+description = "때리는 척 속이고 나서 진짜로 때립니다. 서두르지 말고 두 번째 주먹을 노리세요."
 background = ExtResource("2")
 sprites = "res://assets/textures/characters/enemies/chicken"
 enemy_position = Vector2(576, 255)

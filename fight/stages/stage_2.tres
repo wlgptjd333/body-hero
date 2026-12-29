@@ -6,9 +6,12 @@
 [resource]
 script = ExtResource("1")
 id = "stage_2"
-title = "스테이지 2"
+title = "밤 10시"
 monster = "콜라"
-description = "빠른 원투를 섞는다. 한 번 막았다고 바로 손을 내리지 말 것."
+line = "한 캔만 따. 딱 한 캔만."
+line_beaten = "김이 다 빠졌네…"
+line_won = "캬."
+description = "왼손과 오른손을 빠르게 이어 때립니다. 한 번 막았다고 손을 내리지 마세요."
 background = ExtResource("2")
 sprites = "res://assets/textures/characters/enemies/cola"
 enemy_position = Vector2(576, 255)

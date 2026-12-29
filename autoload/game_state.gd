@@ -1,5 +1,5 @@
 extends Node
-## 저장되는 진행 상황 전부. 경기 중 체력·스태미너·콤보는 fight/match_state.gd에 있다.
+## 저장되는 진행 상황 전부. 경기 중 체력·기력·콤보는 fight/match_state.gd에 있다.
 ## 부분마다 모듈이 따로 있고, 여기서는 묶어서 읽고 쓰기만 한다.
 
 const SAVE_PATH := "user://body_hero_stats.cfg"
@@ -31,6 +31,8 @@ func _ready() -> void:
 	load_from_disk()
 	for p: RefCounted in _parts:
 		p.changed.connect(_mark_dirty)
+	achievements.unlocked.connect(func(id: String) -> void: growth.add_sweat(achievements.DEFS[id]["reward"]))
+	daily.completed.connect(func(_id: String) -> void: growth.add_sweat(Balance.SWEAT_DAILY))
 
 
 func _notification(what: int) -> void:
@@ -49,6 +51,37 @@ func start_fight(id: String) -> void:
 	stages.set_last_played(id)
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://fight/fight.tscn")
+
+
+## 경기가 어떻게 끝나든(나가도) 한 번 부른다. 움직인 만큼 땀을 주고 {kcal, sweat}를 돌려준다.
+func finish_workout() -> Dictionary:
+	if not workout.is_active():
+		return {"kcal": workout.last_kcal, "sweat": 0}
+	var kcal := workout.end_session()
+	var earned := roundi(kcal * Balance.SWEAT_PER_KCAL)
+	growth.add_sweat(earned)
+	daily.reach("kcal", int(workout.today_kcal()))
+	achievements.reach("streak_4", workout.streak())
+	return {"kcal": kcal, "sweat": earned}
+
+
+## 이겼을 때 별을 적고 땀을 준다. {stars, sweat}
+func win(id: String, sec: float, combo: int, damage: float) -> Dictionary:
+	var before := int(stages.stars.get(id, 0))
+	var got := stages.record_clear(id, sec, combo, damage)
+	var sweat := roundi(Balance.SWEAT_WIN * Balance.DIFFICULTY[difficulty]["sweat"]) + maxi(0, got - before) * Balance.SWEAT_NEW_STAR
+	growth.add_sweat(sweat)
+	daily.add("win")
+	achievements.reach("first_blood", 1)
+	achievements.reach("all_clear", stages.cleared())
+	achievements.reach("all_stars", stages.total_stars())
+	if sec <= 30.0:
+		achievements.reach("speedrun", 1)
+	if damage <= 0.0:
+		achievements.reach("no_damage", 1)
+	if id == stages.IDS[-1] and difficulty == "hard":
+		achievements.reach("hot_boss", 1)
+	return {"stars": got, "sweat": sweat}
 
 
 func load_from_disk() -> void:

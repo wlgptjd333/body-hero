@@ -3,7 +3,7 @@ extends "res://menu/popup.gd"
 
 const Stars := preload("res://menu/stars.gd")
 const THUMB := Vector2(166, 146)
-const PREVIEW := Vector2(620, 318)
+const PREVIEW := Vector2(620, 330)
 
 var _picked := ""
 
@@ -34,6 +34,9 @@ func _thumb(id: String) -> Control:
 	name.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	name.offset_top = -34
 	view.add_child(name)
+	var hour := UITheme.label(c.title, "KeyText")
+	hour.position = Vector2(9, 5)
+	view.add_child(hour)
 	var frame := Panel.new()
 	frame.theme_type_variation = "ThumbOn" if id == _picked else "Thumb"
 	frame.set_anchors_preset(PRESET_FULL_RECT)
@@ -63,13 +66,20 @@ func _detail() -> Control:
 	stars.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 14)
 	view.add_child(stars)
 
+	var said := PanelContainer.new()   # 상대가 거는 말
+	said.theme_type_variation = "Said"
+	said.add_child(UITheme.label("“%s”" % c.line, "HudText"))
+	said.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT, PRESET_MODE_MINSIZE, 14)
+	said.grow_vertical = GROW_DIRECTION_BEGIN
+	view.add_child(said)
+
 	var desc := UITheme.label(c.description, "", true)
 	desc.custom_minimum_size.y = 50
 	var r := s.record(_picked)
-	var best := "아직 깨지 못함"
+	var best := "아직 이기지 못했습니다."
 	if int(s.stars.get(_picked, 0)) > 0:
-		best = "최단 %s   최고 콤보 %d" % [s.time_text(r["best_time"]), r["best_combo"]]
-	var levels: Array = [UITheme.label("난이도")]
+		best = "가장 빠른 기록 %s   최고 콤보 %d" % [s.time_text(r["best_time"]), r["best_combo"]]
+	var levels: Array = [UITheme.label("맵기", "HudText")]
 	for d: String in GameState.Balance.DIFFICULTY:
 		var b := UITheme.button(GameState.Balance.DIFFICULTY[d]["label"], func() -> void:
 			GameState.difficulty = d

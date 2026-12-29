@@ -1,63 +1,75 @@
 extends "res://menu/popup.gd"
-## 게임 방법. 왼쪽 그림이 고른 동작을 되풀이해 보여 준다.
+## 하는 법. 왼쪽 그림이 고른 동작을 되풀이해 보여 준다.
 
 const Figure := preload("res://menu/move_figure.gd")
 const Stars := preload("res://menu/stars.gd")
-const TABS: Array[String] = ["동작", "막기와 반격", "점수", "웹캠 준비"]
-const AREA := Vector2(430, 424)
+const TABS: Array[String] = ["때리기와 피하기", "공격 읽기", "별과 땀", "웹캠 앞에 서기"]
+const AREA := Vector2(430, 440)
 
 var _tab := 0
 
 
 func _init() -> void:
-	super("게임 방법", 1040, 600)
+	super("하는 법", 1040, 600)
 
 
 func _build(box: VBoxContainer) -> void:
 	tabs(TABS, _tab, func(i: int) -> void:
 		_tab = i
 		_picked_row = 0)
-	[_moves, _defence, _score, _camera][_tab].call(box)
+	[_moves, _reading, _score, _camera][_tab].call(box)
 
 
 func _moves(box: VBoxContainer) -> void:
 	var s := Settings
 	box.add_child(picker([
-		{"title": "펀치", "side": "왼 %s    오른 %s" % [s.key_text("punch_left"), s.key_text("punch_right")], "desc": "앞으로 곧게 뻗습니다. 웹캠은 손의 빠르기를 재서, 평소보다 빠르면 피해가 40% 늘어납니다."},
-		{"title": "어퍼컷", "side": "왼 %s    오른 %s" % [s.key_text("upper_left"), s.key_text("upper_right")], "desc": "아래에서 위로 올립니다. 세지만 스태미너를 두 배로 씁니다."},
-		{"title": "가드", "side": "%s 누르고 있기" % s.key_text("guard"), "desc": "두 주먹을 얼굴 앞에 모읍니다. 덜 아프고 스태미너를 얻습니다."},
-		{"title": "스쿼트", "side": s.key_text("squat"), "desc": "앉아서 피합니다. 4초에 한 번 체력도 10% 찹니다."},
+		{"title": "펀치", "side": "왼 %s    오른 %s" % [s.key_text("punch_left"), s.key_text("punch_right")], "desc": "앞으로 곧게 뻗습니다. 웹캠 앞에서 평소보다 빠르게 뻗으면 강타가 되어 40% 더 아픕니다."},
+		{"title": "어퍼컷", "side": "왼 %s    오른 %s" % [s.key_text("upper_left"), s.key_text("upper_right")], "desc": "아래에서 위로 올려 칩니다. 피해가 두 배인 대신 기력도 두 배로 듭니다."},
+		{"title": "가드", "side": "%s 누르고 있기" % s.key_text("guard"), "desc": "두 주먹을 얼굴 앞에 모읍니다. 피해가 크게 줄고, 막을 때마다 기력이 찹니다."},
+		{"title": "스쿼트", "side": s.key_text("squat"), "desc": "앉아서 피합니다. 4초에 한 번은 체력도 10% 찹니다."},
 	], func(i: int) -> Control: return Figure.make(["punch", "upper", "guard", "squat"][i]), AREA))
 
 
-func _defence(box: VBoxContainer) -> void:
+func _reading(box: VBoxContainer) -> void:
 	box.add_child(picker([
-		{"title": "고리가 좁혀지면", "desc": "가운데 원에 닿는 순간 맞습니다. 그 전에 막거나 앉으세요."},
-		{"title": "붉은 두 겹 고리는", "desc": "강한 공격입니다. 가드로는 절반쯤만 막히니 앉아서 피하세요."},
-		{"title": "닿기 직전에 가드", "desc": "완벽한 가드가 되어 피해가 없고 적이 비틀거립니다."},
-		{"title": "고리가 떠 있을 때 어퍼컷", "desc": "카운터가 되어 피해가 2배이고 공격도 끊깁니다. 적이 비틀거릴 때도 됩니다."},
+		{"title": "노란 고리", "desc": "때리겠다는 신호입니다. 고리가 가운데 원에 닿는 순간 주먹이 옵니다."},
+		{"title": "붉은 두 겹 고리", "desc": "강한 공격입니다. 가드로는 절반쯤만 막히니 앉아서 피하세요."},
+		{"title": "닿기 직전에 가드", "desc": "완벽한 가드가 됩니다. 하나도 아프지 않고 상대가 비틀거립니다."},
+		{"title": "고리가 떠 있을 때 어퍼컷", "desc": "카운터가 됩니다. 피해가 두 배이고 공격도 끊깁니다. 비틀거리는 상대에게도 통합니다."},
 	], func(i: int) -> Control:
 		return [Figure.make.bind("ready", 1.5), Figure.make.bind("squat", 1.05, 99.0, true), Figure.make.bind("late_guard", 1.35), Figure.make.bind("counter", 1.5, 0.96)][i].call(), AREA))
-	box.add_child(UITheme.label("이어 때리거나 속이는 적도 있습니다. 상대 고르기 화면에 힌트가 있습니다.", "Caption"))
 
 
 func _score(box: VBoxContainer) -> void:
-	var top := Control.new()
-	top.custom_minimum_size.y = 6
-	box.add_child(top)
-	section("하나마다 별 하나, 세 개까지 받습니다")
-	for t: String in ["이기기", "45초 안에 이기기", "20콤보 넘기기", "받은 피해 30 이하"]:
-		box.add_child(entry(t, Stars.make(1, 13.0, 1)))
+	var stages := GameState.stages
+	var b := GameState.Balance
+	var left := _column("별: 이기면 하나, 조건마다 하나 더", [["이기기", Stars.make(1, 13.0, 1)], ["%d초 안에 이기기" % stages.STAR_TIME_SEC, Stars.make(1, 13.0, 1)],
+		["%d콤보 넘기기" % stages.STAR_COMBO, Stars.make(1, 13.0, 1)], ["받은 피해 %d 아래로" % stages.STAR_DAMAGE, Stars.make(1, 13.0, 1)]])
+	left.add_child(UITheme.label("한 상대에게 세 개까지 받습니다.", "Caption"))
+	var right := _column("땀: 상점에서 쓰는 돈", [["움직이기", "1 kcal에 %d" % b.SWEAT_PER_KCAL],
+		["이기기", " / ".join(b.DIFFICULTY.values().map(func(d: Dictionary) -> String: return "%s %d" % [d["label"], roundi(b.SWEAT_WIN * d["sweat"])]))],
+		["새로 받은 별", "하나에 %d" % b.SWEAT_NEW_STAR], ["오늘의 도전", "하나에 %d" % b.SWEAT_DAILY], ["업적", "하나에 10~100"]])
+	var row := UITheme.row([left, right])
+	row.add_theme_constant_override("separation", 48)
+	box.add_child(row)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 14
 	box.add_child(gap)
-	for t: Array in [["콤보", "4초 안에 계속 맞히면 이어지고 10콤보마다 공격력이 8% 오릅니다. 맞으면 끊깁니다."],
-			["스태미너", "바닥나면 주먹이 약해집니다. 잠깐 쉬거나 가드로 막아서 채우세요."],
-			["스웨트", "이길 때마다 1개. 상점에서 능력치를 올리거나 물건을 삽니다."]]:
+	for t: Array in [["콤보", "%d초 안에 계속 맞히면 이어지고, %d콤보마다 공격력이 %d%%씩 오릅니다. 맞으면 끊깁니다." % [b.COMBO_KEEP_SEC, b.COMBO_STEP, roundi(b.COMBO_BONUS * 100.0)]],
+			["기력", "주먹을 낼 때마다 줄고, 바닥나면 주먹이 약해집니다. 잠깐 쉬거나 가드로 막으면 다시 찹니다."]]:
 		var name := UITheme.label(t[0], "HudText")
 		name.size_flags_horizontal = SIZE_FILL
-		name.custom_minimum_size.x = 130
+		name.custom_minimum_size.x = 76
 		box.add_child(UITheme.row([name, UITheme.label(t[1], "", true)]))
+
+
+func _column(title: String, lines: Array) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = SIZE_EXPAND_FILL
+	v.add_child(UITheme.label(title, "Section"))
+	for l: Array in lines:
+		v.add_child(entry(l[0], l[1]))
+	return v
 
 
 func _camera(box: VBoxContainer) -> void:
@@ -69,11 +81,11 @@ func _camera(box: VBoxContainer) -> void:
 	frame.add_child(view)
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 20)
-	for t: Array in [["1~2 m 떨어져 서세요", "머리부터 골반까지 화면에 들어와야 합니다."],
-			["몸을 화면 가운데에", "첫 화면 오른쪽 아래에 뼈대가 보이고 '인식 중'이 뜨면 준비가 끝난 것입니다."],
-			["혼자 서세요", "다른 사람은 화면 밖에 있는 편이 좋습니다."],
-			["카메라가 안 잡히면", "설정에서 '다시 찾기'를 누르고 다른 카메라를 고르세요."]]:
+	text.add_theme_constant_override("separation", 22)
+	for t: Array in [["1~2 m 떨어지기", "머리부터 골반까지 화면에 들어와야 합니다."],
+			["화면 가운데에 서기", "첫 화면 오른쪽 아래에 내 뼈대가 보이고 '인식 중'이라고 나오면 준비가 끝났습니다."],
+			["혼자 서기", "다른 사람이 화면에 들어오면 그 사람을 따라갈 수 있습니다."],
+			["잘 안 될 때", "설정의 웹캠에서 카메라를 바꾸거나 '예민하게'를 골라 보세요. 키보드로도 모두 할 수 있습니다."]]:
 		var part := VBoxContainer.new()
 		part.add_theme_constant_override("separation", 3)
 		part.add_child(UITheme.label(t[0], "HudText"))

@@ -1,6 +1,6 @@
 extends Node2D
 ## 플레이어의 두 글러브: 펀치, 어퍼컷, 가드, 스쿼트의 움직임.
-## 피해·스태미너 계산은 match_state.gd, 맞았는지 판정은 fight.gd가 한다.
+## 피해·기력 계산은 match_state.gd, 맞았는지 판정은 fight.gd가 한다.
 
 ## 글러브가 닿는 순간. strength는 지친 정도(1.0 = 멀쩡함), power는 주먹의 세기(MatchState.Power)
 signal strike_landed(action: String, strength: float, power: int)

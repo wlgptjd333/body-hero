@@ -1,5 +1,5 @@
 extends Node2D
-## 경기 진행: 준비 → 경기 → (보스 버프 선택) → 끝.
+## 경기 진행: 준비 → 경기 → (보스가 화나면 도움 고르기) → 끝.
 ## 입력을 글러브로 보내고, 글러브가 닿으면 적을 때리고, 적의 공격을 규칙(match_state)에 넘긴다.
 
 enum Phase { READY, FIGHT, CHOICE, OVER }
@@ -11,7 +11,7 @@ const SettingsPanel := preload("res://menu/settings_panel.gd")
 const NUMBER_AT := {-1.0: Vector2(318, 300), 1.0: Vector2(834, 300)}
 const PLAYER_AT := Vector2(576, 512)
 const CENTER_TOP := Vector2(576, 130)
-const TOAST_AT := Vector2(150, 76)
+const TOAST_AT := Vector2(228, 76)
 const COUNTDOWN_SEC := 3.0
 const RESPAWN_SEC := 1.0
 const ENTER_DELAY := 0.4   ## 화면 막이 걷힌 뒤에 적이 떨어진다
@@ -20,13 +20,14 @@ const WAIT_STATUS: Array[String] = ["installing", "loading", "no_person", "off_c
 const KEYS := {
 	"punch_left": "punch_l", "punch_right": "punch_r", "upper_left": "upper_l", "upper_right": "upper_r", "squat": "squat",
 }
-const BOSS_BUFFS := [
-	{"name": "공격력 증가", "desc": "공격력 +25%", "effect": {"damage_mul": 1.25}},
-	{"name": "스태미너 효율", "desc": "공격 스태미너 -20%", "effect": {"stamina_cost_mul": 0.8}},
-	{"name": "철벽", "desc": "가드 때 받는 피해 절반", "effect": {"guard_reduction": 0.9}},
-	{"name": "급속 회복", "desc": "스태미너 회복 +30%", "effect": {"regen_mul": 1.3}},
-	{"name": "천하장사", "desc": "최대 체력 +20%", "effect": {"max_hp_mul": 1.2}},
-	{"name": "콤보 유지", "desc": "콤보 유지 시간 +2초", "effect": {"combo_keep": 2.0}},
+## 마라탕이 끓어오를 때 둘 중 하나를 고른다
+const BOSS_HELP := [
+	{"name": "매운 주먹", "desc": "공격력 +25%", "effect": {"damage_mul": 1.25}},
+	{"name": "힘 빼고 치기", "desc": "공격할 때 드는 기력 -20%", "effect": {"stamina_cost_mul": 0.8}},
+	{"name": "팔꿈치 붙이기", "desc": "가드할 때 받는 피해 절반", "effect": {"guard_reduction": 0.9}},
+	{"name": "크게 숨쉬기", "desc": "기력 회복 +30%", "effect": {"regen_mul": 1.3}},
+	{"name": "찬물 한 잔", "desc": "최대 체력 +20%", "effect": {"max_hp_mul": 1.2}},
+	{"name": "박자 타기", "desc": "콤보가 2초 더 이어짐", "effect": {"combo_keep": 2.0}},
 ]
 
 var phase := Phase.READY
@@ -73,14 +74,16 @@ func _ready() -> void:
 	_hud.pause_pressed.connect(_pause)
 	WebcamLink.action.connect(_on_action)
 	WebcamLink.guard_changed.connect(func(_on: bool) -> void: _update_guard())
-	GameState.achievements.unlocked.connect(_on_achievement)
+	GameState.achievements.unlocked.connect(func(id: String) -> void:
+		_toast("업적   %s" % GameState.achievements.DEFS[id]["title"]))
+	GameState.daily.completed.connect(func(_id: String) -> void: _toast("오늘의 도전   땀 +%d" % GameState.Balance.SWEAT_DAILY))
 	_refresh_player()
 	_hud.set_combo(0)
 
 
 func _exit_tree() -> void:
 	ScreenFx.reset()
-	GameState.workout.end_session()
+	GameState.finish_workout()   # 도중에 나가도 움직인 만큼은 받는다
 
 
 func _place_background() -> void:
@@ -151,25 +154,33 @@ func _process(delta: float) -> void:
 			if _enemy.state != _enemy.State.WINDUP:
 				_telegraph.stop()   # 어퍼컷에 끊겼거나 이미 때렸다
 			GameState.workout.tick(delta, rules.guarding)
-			_hud.set_time(rules.elapsed, "   쓰러뜨린 횟수 %d" % kills if _training() else "")
+			_hud.set_time(rules.elapsed, "   쓰러뜨림 %d번" % kills if _training() else "")
 
 
 func _wait_ready(delta: float) -> void:
 	if WebcamLink.status in WAIT_STATUS and not _skip_wait:
 		_countdown = COUNTDOWN_SEC
-		_hud.center("준비", "%s\n키보드로 하려면 아무 공격 키나 누르세요" % WebcamLink.status_text())
+		_hud.center("준비", "%s\n키보드로 하려면 아무 공격 키나 누르세요." % WebcamLink.status_text())
 		return
 	var before := ceili(_countdown)
 	_countdown -= delta
 	if ceili(_countdown) != before and _countdown > 0.0:
 		Sfx.play("count")
-	_hud.center(str(ceili(_countdown)), "양손을 들고 자세를 잡으세요")
+	_hud.center(str(ceili(_countdown)), _opening())
 	if _countdown <= 0.0:
 		_hud.center("")
 		Sfx.play("bell")
 		_fx.text("center", CENTER_TOP, "시작", UITheme.C_WARN, true)
 		GameState.workout.start_session()
 		_set_phase(Phase.FIGHT)
+
+
+## 카운트다운 옆의 글: 상대가 거는 말, 없으면 상대의 특징. 쓴 준비물이 있으면 같이 알린다.
+func _opening() -> String:
+	var used: Array[String] = []
+	if not _training():
+		used = GameState.shop.just_used
+	return ("“%s”" % config.line if config.line != "" else config.description) + ("\n준비물: %s" % ", ".join(used) if not used.is_empty() else "")
 
 
 func _set_phase(p: Phase) -> void:
@@ -205,6 +216,11 @@ func _on_strike(action: String, strength: float, power: MatchState.Power) -> voi
 	GameState.daily.add("upper" if upper else "punch")
 	for id: String in ["combo_10", "combo_30", "combo_50"]:
 		GameState.achievements.reach(id, rules.combo)
+	if counter:
+		GameState.daily.add("counter")
+		GameState.achievements.add("counters")
+	if power == MatchState.Power.STRONG:
+		GameState.achievements.add("strongs")
 	_hit_effect(pos, side, upper, counter, strength < 1.0, power)
 	_show_damage(side, damage, counter, strength < 1.0, power)
 	_enemy.hit(damage, action, power == MatchState.Power.STRONG, GameState.shop.color("hit_effect"))
@@ -219,7 +235,7 @@ func _hit_effect(pos: Vector2, side: float, upper: bool, counter: bool, tired: b
 	var size: float = (1.35 if upper else 1.0) * [0.6, 1.0, 1.45][power] * (1.25 if counter else 1.0) * (0.55 if tired else 1.0)
 	var color: Color = GameState.shop.color("hit_effect")
 	_fx.impact(pos, Vector2(-side * 0.6, -1.0 if upper else -0.3), color, size, power)
-	_fx.embers(pos, Vector2(-side * 0.4, -1.0), color, roundi(9.0 * size))
+	_fx.embers(pos, Vector2(-side * 0.4, -1.0), color, roundi(9.0 * size), GameState.shop.bits())
 	if counter:
 		_fx.ring(pos, UITheme.C_WARN, 230.0)
 	if strong or counter:
@@ -241,6 +257,8 @@ func _show_damage(side: float, damage: float, counter: bool, tired: bool, power:
 func _squat() -> void:
 	_player.squat()
 	GameState.workout.add_action("squat")
+	GameState.daily.add("squat")
+	GameState.achievements.reach("squats", GameState.workout.totals["squat"])
 	if rules.squat():
 		_fx.text("player", PLAYER_AT, "회복", UITheme.C_SUCCESS)
 		Sfx.play("recover")
@@ -261,7 +279,7 @@ func _on_enemy_hit(damage: float, heavy: bool) -> void:
 			_fx.text("player", PLAYER_AT, "회피", UITheme.C_SUCCESS)
 			Sfx.play("dodge")
 		MatchState.Defense.SHIELD:
-			_fx.text("player", PLAYER_AT, "바세린", UITheme.C_ACCENT)
+			_fx.text("player", PLAYER_AT, "마우스피스", UITheme.C_ACCENT)
 			Sfx.play("guard")
 		MatchState.Defense.PERFECT:
 			_blocked("완벽한 가드", true)
@@ -291,23 +309,26 @@ func _blocked(text: String, perfect: bool, color: Color = UITheme.C_ACCENT) -> v
 	Sfx.play("guard_perfect" if perfect else "guard")
 	ScreenFx.shake(6.0, 0.1)
 	if perfect:
+		GameState.daily.add("perfect")
+		GameState.achievements.add("perfects")
 		_fx.ring(_player.position + Vector2(0, -90), UITheme.C_ACCENT, 300.0)
 		ScreenFx.hitstop(60)
 
 
-# ── 분노, 승패 ──
+# ── 끓어오름, 승패 ──
 
 func _on_enraged() -> void:
 	_set_phase(Phase.CHOICE)
-	var picks := BOSS_BUFFS.duplicate()
+	# 헤드기어를 썼다면 가드 쪽은 더 좋아지지 않으므로 뺀다
+	var picks := BOSS_HELP.filter(func(b: Dictionary) -> bool: return b["effect"].get("guard_reduction", 1.0) > rules.guard_reduction or not b["effect"].has("guard_reduction"))
 	picks.shuffle()
 	var choices := picks.slice(0, 2).map(func(b: Dictionary) -> Array:
-		return ["%s\n%s" % [b["name"], b["desc"]], _take_buff.bind(b)])
-	_overlay.open("보스가 분노했다", "버프를 하나 고르세요", choices)
+		return ["%s\n%s" % [b["name"], b["desc"]], _take_help.bind(b)])
+	_overlay.open("마라탕이 끓어오릅니다", "여기서부터 더 빨라집니다. 하나 골라서 버티세요.", choices)
 
 
-func _take_buff(buff: Dictionary) -> void:
-	rules.apply(buff["effect"])
+func _take_help(help: Dictionary) -> void:
+	rules.apply(help["effect"])
 	_set_phase(Phase.FIGHT)
 
 
@@ -316,7 +337,6 @@ func _on_enemy_died() -> void:
 	ScreenFx.hitstop(140)
 	ScreenFx.zoom(0.08, 0.5)
 	_fx.ring(_enemy.position, UITheme.C_WARN, 330.0)
-	GameState.achievements.reach("first_blood", 1)
 	if _training():
 		kills += 1
 		await get_tree().create_timer(RESPAWN_SEC, false).timeout
@@ -327,38 +347,34 @@ func _on_enemy_died() -> void:
 	_hud.hide_combo()
 	Sfx.play("bell_ko")
 	_fx.text("center", CENTER_TOP, "KO", UITheme.C_WARN, true)
-	GameState.growth.add_sweat(1)
-	var stars := GameState.stages.record_clear(config.id, rules.elapsed, rules.max_combo, rules.damage_taken)
-	if rules.elapsed <= 30.0:
-		GameState.achievements.reach("speedrun", 1)
-	if rules.damage_taken <= 0.0:
-		GameState.achievements.reach("no_damage", 1)
+	var won := GameState.win(config.id, rules.elapsed, rules.max_combo, rules.damage_taken)
 	var next := GameState.stages.next_id(config.id)
-	var forward := ["다음 스테이지", GameState.start_fight.bind(next)] if next != "" else ["다시 하기", GameState.start_fight.bind(config.id)]
-	_finish("승리", 1.0, forward, "스웨트 +1", stars)
+	var forward := ["다음 상대", GameState.start_fight.bind(next)] if next != "" else ["한 번 더", GameState.start_fight.bind(config.id)]
+	_finish("오늘은 참았다", 1.0, forward, config.line_beaten, won)
 
 
 func _lose() -> void:
 	_set_phase(Phase.OVER)
 	_enemy.process_mode = Node.PROCESS_MODE_DISABLED
-	_finish("패배", 0.6, ["다시 도전", GameState.start_fight.bind(config.id)])
+	_finish("결국 먹었다", 0.6, ["다시 붙기", GameState.start_fight.bind(config.id)], config.line_won)
 
 
-func _finish(title: String, wait: float, forward: Array, reward: String = "", stars: int = 0) -> void:
-	var kcal := GameState.workout.end_session()
+func _finish(title: String, wait: float, forward: Array, said: String, won: Dictionary = {}) -> void:
 	GameState.daily.add("session")
-	var won := stars > 0
+	var workout := GameState.finish_workout()
+	var win := not won.is_empty()
 	var stats := [
-		["시간", Stages.time_text(rules.elapsed), "%d초 안에" % Stages.STAR_TIME_SEC, won and rules.elapsed <= Stages.STAR_TIME_SEC],
-		["최고 콤보", str(rules.max_combo), "%d 이상" % Stages.STAR_COMBO, won and rules.max_combo >= Stages.STAR_COMBO],
-		["받은 피해", str(roundi(rules.damage_taken)), "%d 이하" % Stages.STAR_DAMAGE, won and rules.damage_taken <= Stages.STAR_DAMAGE],
-		["강타", str(rules.strong_hits), "", false],
-		["소모 kcal", "%.1f" % kcal, "", false],
+		["시간", Stages.time_text(rules.elapsed), "%d초 안에" % Stages.STAR_TIME_SEC, win and rules.elapsed <= Stages.STAR_TIME_SEC],
+		["최고 콤보", str(rules.max_combo), "%d 이상" % Stages.STAR_COMBO, win and rules.max_combo >= Stages.STAR_COMBO],
+		["받은 피해", str(roundi(rules.damage_taken)), "%d 이하" % Stages.STAR_DAMAGE, win and rules.damage_taken <= Stages.STAR_DAMAGE],
+		["강타", "%d번" % rules.strong_hits, "", false],
+		["태운 열량", "%.0f kcal" % workout["kcal"], "", false],
+		["흘린 땀", "+%d" % (workout["sweat"] + won.get("sweat", 0)), "모두 %d" % GameState.growth.sweat, false],
 	]
 	await get_tree().create_timer(wait).timeout
 	_hud.hide()
-	Sfx.play("win" if won else "lose")
-	_overlay.open(title, reward, [forward, ["메뉴로", _quit]], true, {"stars": stars, "stats": stats})
+	Sfx.play("win" if win else "lose")
+	_overlay.open(title, "%s  “%s”" % [config.monster, said], [forward, ["첫 화면으로", _quit]], true, {"stars": won.get("stars", 0), "stats": stats})
 
 
 # ── 일시정지 ──
@@ -367,11 +383,11 @@ func _pause() -> void:
 	if get_tree().paused or _overlay.visible or phase == Phase.OVER:
 		return
 	get_tree().paused = true
-	_overlay.open("일시정지", "", [
+	_overlay.open("잠깐 쉬는 중", "", [
 		["계속하기", func() -> void: get_tree().paused = false],
-		["다시 시작", GameState.start_fight.bind(config.id)],
+		["처음부터", GameState.start_fight.bind(config.id)],
 		["설정", _open_settings],
-		["메뉴로", _quit],
+		["첫 화면으로", _quit],
 	], false)
 
 
@@ -403,10 +419,10 @@ func _refresh_enemy() -> void:
 	_hud.set_enemy(config.monster, _enemy.hp, _enemy.max_hp)
 
 
-func _on_achievement(id: String) -> void:
-	# 한꺼번에 여러 개가 열리면 아래로 쌓는다
+## 왼쪽 위의 짧은 알림. 한꺼번에 여러 개가 뜨면 아래로 쌓는다.
+func _toast(message: String) -> void:
 	_toasts = _toasts + 1 if Time.get_ticks_msec() < _toast_until else 0
 	if _toasts == 0:
 		Sfx.play("achievement")
-	_toast_until = Time.get_ticks_msec() + 700
-	_fx.text("toast%d" % _toasts, TOAST_AT + Vector2(0, 32 * _toasts), "업적: %s" % GameState.achievements.DEFS[id]["title"], UITheme.C_WARN)
+	_toast_until = Time.get_ticks_msec() + 1600
+	_fx.text("toast%d" % _toasts, TOAST_AT + Vector2(0, 32 * _toasts), message, UITheme.C_WARN, false, 1.4)

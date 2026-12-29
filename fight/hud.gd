@@ -1,5 +1,5 @@
 extends CanvasLayer
-## 경기 중 화면 표시: 체력, 스태미너, 콤보, 시간, 공격 경고, 가운데 큰 글자.
+## 경기 중 화면 표시: 체력, 기력, 콤보, 시간, 공격 경고, 가운데 큰 글자.
 
 signal pause_pressed
 
@@ -70,7 +70,7 @@ func set_player(rules: RefCounted) -> void:
 	_low = clampf((LOW_HP - rules.hp / rules.max_hp) / LOW_HP, 0.0, 1.0) if rules.hp > 0.0 else 0.0
 	_fill(_stamina_bar, rules.stamina, rules.max_stamina)
 	$Bars/HpText.text = "체력 %d / %d" % [ceili(rules.hp), roundi(rules.max_hp)]
-	$Bars/StaminaText.text = "스태미너 %d" % int(rules.stamina)
+	$Bars/StaminaText.text = "기력 %d" % int(rules.stamina)
 
 
 func set_combo(n: int) -> void:

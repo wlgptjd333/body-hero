@@ -1,11 +1,14 @@
 class_name StageConfig
 extends Resource
-## 스테이지 하나의 그림과 적 수치. fight.tscn이 이걸 읽어 경기를 꾸민다.
+## 상대 하나의 그림과 적 수치. fight.tscn이 이걸 읽어 경기를 꾸민다.
 
 @export var id := ""
-@export var title := ""
+@export var title := ""          ## 나타나는 시각
 @export var monster := ""
-@export_multiline var description := ""
+@export var line := ""           ## 싸우기 전에 하는 말
+@export var line_beaten := ""    ## 졌을 때 하는 말
+@export var line_won := ""       ## 이겼을 때 하는 말
+@export_multiline var description := ""   ## 어떻게 때리는지와 푸는 법
 @export var background: Texture2D
 ## 적 그림. <폴더>/<폴더 이름>_idle_01.png 형식으로 찾는다
 @export_dir var sprites := ""

@@ -6,9 +6,12 @@
 [resource]
 script = ExtResource("1")
 id = "stage_3"
-title = "스테이지 3"
+title = "밤 11시"
 monster = "감자튀김"
-description = "세 번까지 이어 때린다. 첫 공격을 완벽하게 막거나 어퍼컷으로 끊으면 나머지도 멈춘다."
+line = "하나만 집어 먹고 말 거지?"
+line_beaten = "눅눅해졌어…"
+line_won = "거봐, 하나로는 안 된다니까."
+description = "세 번까지 이어 때립니다. 첫 주먹을 완벽하게 막거나 어퍼컷으로 끊으면 나머지도 멈춥니다."
 background = ExtResource("2")
 sprites = "res://assets/textures/characters/enemies/fries"
 enemy_position = Vector2(576, 255)

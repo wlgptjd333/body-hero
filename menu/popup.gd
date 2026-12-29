@@ -122,7 +122,7 @@ func picker(items: Array, picture: Callable, area: Vector2) -> Control:
 func _row(item: Dictionary, on_pick: Callable) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = "Row"
-	panel.custom_minimum_size.y = 84
+	panel.custom_minimum_size.y = 84 if item.get("desc", "") != "" else 68
 	var pick := Button.new()   # 줄 전체가 눌리게 맨 뒤에 깐다
 	pick.flat = true
 	pick.mouse_entered.connect(on_pick)
@@ -165,9 +165,21 @@ static func entry(title: String, value: Variant, dots: bool = true) -> HBoxConta
 	return h
 
 
-## 왼쪽에 이름, 오른쪽에 조작하는 것들
-func line(name: String, controls: Array) -> void:
-	_body.add_child(UITheme.row([UITheme.label(name)] + controls))
+## 이름과 짧은 설명, 오른쪽에 조작하는 것들
+func line(name: String, controls: Array, desc: String = "", into: Control = _body) -> void:
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = SIZE_EXPAND_FILL
+	text.size_flags_vertical = SIZE_SHRINK_CENTER
+	text.add_theme_constant_override("separation", 1)
+	text.add_child(UITheme.label(name, "HudText"))
+	if desc != "":
+		text.add_child(UITheme.label(desc, "Caption", true))
+	for c: Control in controls:
+		c.size_flags_vertical = SIZE_SHRINK_CENTER
+	var row := PanelContainer.new()
+	row.theme_type_variation = "Row"
+	row.add_child(UITheme.row([text] + controls))
+	into.add_child(row)
 
 
 static func bar(value: float, max_value: float, width: float = 0.0, height: float = 12.0) -> ProgressBar:

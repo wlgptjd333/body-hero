@@ -3,6 +3,8 @@ extends Control
 
 const BONES := [[1, 2], [1, 3], [3, 5], [2, 4], [4, 6], [1, 7], [2, 8], [7, 8]]
 
+var always_box := false   ## 잡힌 몸이 없을 때도 빈 화면을 그린다 (설정)
+
 @onready var _label: Label = $Status
 
 
@@ -14,9 +16,10 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	var box := Rect2(Vector2.ZERO, Vector2(size.x, size.x * 0.75))
 	var p := WebcamLink.pose
+	if always_box or p.size() >= 9:
+		draw_rect(box, Color(0, 0, 0, 0.45))
 	if p.size() < 9:
 		return
-	draw_rect(box, Color(0, 0, 0, 0.45))
 	var color := UITheme.C_ACCENT if WebcamLink.status == "ready" else UITheme.C_WARN
 	# 웹캠 화면은 위아래를 채운 정사각형 좌표다. 가운데 4:3만 그린다
 	var at := func(i: int) -> Vector2:

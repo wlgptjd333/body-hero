@@ -6,7 +6,14 @@ const INK := Color(0.10, 0.03, 0.05)
 const STROKES: Array[int] = [3, 5, 8]     ## 세기(약, 보통, 강)에 따른 획 수
 const NUMBER_SCALE: Array[float] = [0.75, 1.0, 1.45]
 
-static var _dot_texture: GradientTexture2D
+## 조각 모양: [그림, 떨어지는 힘(음수면 떠오른다), 돌면서 날아가는지]
+const BITS := {
+	"dot": [preload("res://assets/textures/bits/dot.svg"), 900.0, false],
+	"bubble": [preload("res://assets/textures/bits/bubble.svg"), -420.0, false],
+	"drop": [preload("res://assets/textures/bits/drop.svg"), 1100.0, false],
+	"seed": [preload("res://assets/textures/bits/seed.svg"), 900.0, true],
+	"flame": [preload("res://assets/textures/bits/flame.svg"), -700.0, false],
+}
 
 var _notes := {}   ## 자리 이름 -> 지금 떠 있는 글자
 
@@ -78,22 +85,28 @@ func impact(pos: Vector2, dir: Vector2, color: Color, size: float, power: int = 
 	t.tween_callback(fx.queue_free)
 
 
-## 맞은 자리에서 튀는 둥근 조각. 획보다 조금 오래 남아서 세기를 느끼게 한다.
-func embers(pos: Vector2, dir: Vector2, color: Color, count: int) -> void:
+## 맞은 자리에서 튀는 조각. 획보다 조금 오래 남아서 세기를 느끼게 한다. bits는 상점 타격 효과의 모양.
+func embers(pos: Vector2, dir: Vector2, color: Color, count: int, bits: String = "dot") -> void:
 	var p := CPUParticles2D.new()
 	p.position = pos
-	p.texture = _dot()
+	p.texture = BITS[bits][0]
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.amount = count
-	p.lifetime = 0.45
+	p.lifetime = 0.45 if bits == "dot" else 0.6
 	p.direction = dir
 	p.spread = 75.0
-	p.gravity = Vector2(0, 900)
+	p.gravity = Vector2(0, BITS[bits][1])
 	p.initial_velocity_min = 260.0
 	p.initial_velocity_max = 620.0
+	if BITS[bits][2]:
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.angular_velocity_max = 400.0
+	p.damping_min = 0.0 if BITS[bits][1] > 0.0 else 500.0   # 떠오르는 것은 멀리 날아가지 않는다
+	p.damping_max = p.damping_min
 	p.scale_amount_min = 0.25
-	p.scale_amount_max = 0.7
+	p.scale_amount_max = 0.45 if bits == "dot" else 0.8
 	var shrink := Curve.new()
 	shrink.add_point(Vector2(0, 1))
 	shrink.add_point(Vector2(1, 0))
@@ -102,21 +115,6 @@ func embers(pos: Vector2, dir: Vector2, color: Color, count: int) -> void:
 	p.finished.connect(p.queue_free)
 	add_child(p)
 	p.emitting = true
-
-
-static func _dot() -> Texture2D:
-	if _dot_texture == null:
-		var g := Gradient.new()
-		g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
-		g.offsets = PackedFloat32Array([0.0, 0.8, 1.0])
-		_dot_texture = GradientTexture2D.new()
-		_dot_texture.gradient = g
-		_dot_texture.width = 24
-		_dot_texture.height = 24
-		_dot_texture.fill = GradientTexture2D.FILL_RADIAL
-		_dot_texture.fill_from = Vector2(0.5, 0.5)
-		_dot_texture.fill_to = Vector2(1.0, 0.5)
-	return _dot_texture
 
 
 ## 퍼져 나가는 얇은 고리. 카운터, 완벽한 가드, KO에만 쓴다.
@@ -145,8 +143,8 @@ func number(slot: String, pos: Vector2, damage: float, power: int, color: Color,
 
 
 ## 짧은 알림. 같은 자리(slot)의 앞 글자를 바꿔 쓴다.
-func text(slot: String, pos: Vector2, message: String, color: Color, big: bool = false) -> void:
-	_pop(_note(slot, pos, message, "Number" if big else "Note", color), 1.0)
+func text(slot: String, pos: Vector2, message: String, color: Color, big: bool = false, hold: float = 0.4) -> void:
+	_pop(_note(slot, pos, message, "Number" if big else "Note", color), 1.0, hold)
 
 
 func _note(slot: String, pos: Vector2, message: String, style: String, color: Color) -> Label:
@@ -154,6 +152,8 @@ func _note(slot: String, pos: Vector2, message: String, style: String, color: Co
 		_notes[slot].queue_free()
 	var l := _label(message, style, color)
 	l.size = Vector2(420, 60 if style == "Number" else 34)
+	if slot.begins_with("toast"):
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT   # 쌓이는 알림은 앞을 맞춘다
 	l.pivot_offset = l.size / 2.0
 	l.position = pos - l.pivot_offset
 	l.z_index = 1   # 획이 지나가도 글자가 위에 보이게
@@ -171,10 +171,10 @@ func _label(message: String, style: String, color: Color) -> Label:
 	return l
 
 
-func _pop(l: Label, size: float) -> void:
+func _pop(l: Label, size: float, hold: float = 0.4) -> void:
 	l.scale = Vector2.ONE * size * 1.35
 	var t := l.create_tween()
 	t.tween_property(l, "scale", Vector2.ONE * size, 0.12).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	t.tween_interval(0.4)
+	t.tween_interval(hold)
 	t.tween_property(l, "modulate:a", 0.0, 0.2)
 	t.tween_callback(l.queue_free)

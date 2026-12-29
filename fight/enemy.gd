@@ -1,5 +1,5 @@
 extends Node2D
-## 적: 쉬기 → (예고 → 타격)을 한 번에서 세 번 → 쉬기, 사이사이 피하기. 보스는 체력 절반에서 분노한다.
+## 적: 쉬기 → (예고 → 타격)을 한 번에서 세 번 → 쉬기, 사이사이 피하기. 보스는 체력 절반에서 끓어오른다.
 ## 맞는 동안에도 공격 시계는 계속 가므로 연타만으로 적을 묶어 둘 수 없다. 묶으려면 어퍼컷으로 끊어야 한다.
 
 signal landed        ## 등장하면서 바닥에 닿았다
@@ -7,7 +7,7 @@ signal attack_started(windup: float, heavy: bool, side: float)
 signal attack_landed(damage: float, heavy: bool)
 signal staggered
 signal hp_changed
-signal enraged       ## 분노 연출이 끝났다
+signal enraged       ## 끓어오르는 연출이 끝났다
 signal died
 
 enum State { INTRO, IDLE, WINDUP, RECOVER, EVADE, STAGGER, RAGE, DEAD }
