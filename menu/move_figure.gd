@@ -1,15 +1,12 @@
 extends Control
-## 게임 방법에 나오는 움직이는 사람. 오른쪽을 보고 서서 동작 하나를 되풀이한다.
+## 게임 방법에 나오는 움직이는 사람. 포장지에 찍은 먹색 실루엣이고, 오른쪽을 보고 서서 동작 하나를 되풀이한다.
 ## 좌표는 발이 (0, 0), 키가 100쯤이고 위가 -y다.
 
 enum {HEAD, NECK, HIP, KNEE_A, FOOT_A, KNEE_B, FOOT_B, ELBOW_A, FIST_A, ELBOW_B, FIST_B}   ## A가 앞쪽(카메라 쪽) 팔다리
 
-const INK := Color(0.06, 0.03, 0.06)
-const SKIN := Color(0.95, 0.72, 0.55)
-const SHIRT := Color(0.93, 0.94, 0.98)
-const PANTS := Color(0.18, 0.24, 0.48)
-const GLOVE := Color(0.88, 0.16, 0.14)
-const FAR_SIDE := 0.72   ## 먼 쪽 팔다리의 밝기
+const BODY := UITheme.C_INK
+const FAR := Color(0.36, 0.23, 0.17)   ## 먼 쪽 팔다리
+const GLOVE := Color(0.84, 0.17, 0.12)
 
 const READY: Array[Vector2] = [Vector2(6, -90), Vector2(1, -74), Vector2(-3, -44), Vector2(10, -23), Vector2(8, 0), Vector2(-12, -23), Vector2(-22, 0),
 	Vector2(8, -55), Vector2(20, -72), Vector2(16, -58), Vector2(28, -76)]
@@ -83,57 +80,44 @@ static func _joint(pose: String, j: int) -> Vector2:
 
 
 func _draw() -> void:
-	_scale = size.y / 132.0
-	_origin = Vector2(size.x * (0.27 if laptop else 0.5) - 14.0 * _scale, size.y - 12.0 * _scale)
+	_scale = size.y / (146.0 if laptop else 132.0)
+	_origin = Vector2(size.x * (0.27 if laptop else 0.5) - 14.0 * _scale, size.y - (16.0 if laptop else 12.0) * _scale)
 	draw_set_transform(_origin, 0.0, Vector2(_scale, _scale * 0.22))
-	draw_circle(Vector2(-4, 0), 34.0, Color(0, 0, 0, 0.4))
+	draw_circle(Vector2(-4, 0), 34.0, Color(0, 0, 0, 0.16))
 	draw_set_transform(_origin, 0.0, Vector2.ONE * _scale)
 	if laptop:
 		_laptop()
 	var p := joints(clock)
 	_trail()
-	_limb([p[HIP], p[KNEE_B], p[FOOT_B]], 9.0, PANTS * Color(FAR_SIDE, FAR_SIDE, FAR_SIDE))
-	_limb([p[NECK] + Vector2(3, 5), p[ELBOW_B], p[FIST_B]], 6.5, SKIN * Color(FAR_SIDE, FAR_SIDE, FAR_SIDE))
-	_ball(p[FIST_B], 8.5, GLOVE * Color(FAR_SIDE, FAR_SIDE, FAR_SIDE))
-	_limb([p[HIP], p[KNEE_A], p[FOOT_A]], 10.0, PANTS)
-	_limb([p[NECK] + Vector2(0, 5), p[HIP]], 19.0, SHIRT)
-	_ball(p[HEAD], 11.5, SKIN)
-	_hair(p[HEAD])
-	_limb([p[NECK] + Vector2(-1, 6), p[ELBOW_A], p[FIST_A]], 7.0, SKIN)
-	_ball(p[FIST_A], 9.5, GLOVE)
+	_limb([p[HIP], p[KNEE_B], p[FOOT_B]], 11.0, FAR)
+	_limb([p[NECK] + Vector2(3, 5), p[ELBOW_B], p[FIST_B]], 8.0, FAR)
+	_ball(p[FIST_B], 9.0, GLOVE.darkened(0.3))
+	_limb([p[HIP], p[KNEE_A], p[FOOT_A]], 12.0, BODY)
+	_limb([p[NECK] + Vector2(0, 5), p[HIP]], 20.0, BODY)
+	_ball(p[HEAD], 11.5, BODY)
+	_limb([p[NECK] + Vector2(-1, 6), p[ELBOW_A], p[FIST_A]], 8.5, BODY)
+	_ball(p[FIST_A], 10.5, GLOVE)
 	_ring()
 
 
 func _laptop() -> void:
-	var see := Color(UITheme.C_ACCENT, 0.13)   # 카메라가 보는 곳
-	draw_colored_polygon(PackedVector2Array([Vector2(123, -62), Vector2(-30, -112), Vector2(-30, -26)]), see)
-	_limb([Vector2(104, -32), Vector2(152, -32)], 5.0, Color(0.42, 0.28, 0.2))
-	_limb([Vector2(110, -32), Vector2(110, 0)], 4.0, Color(0.34, 0.22, 0.16))
-	_limb([Vector2(146, -32), Vector2(146, 0)], 4.0, Color(0.34, 0.22, 0.16))
-	_limb([Vector2(117, -38), Vector2(140, -38)], 3.0, Color(0.55, 0.58, 0.68))
-	_limb([Vector2(118, -39), Vector2(125, -61)], 3.0, Color(0.55, 0.58, 0.68))
-	draw_circle(Vector2(123, -62), 2.6, UITheme.C_ACCENT)
+	draw_colored_polygon(PackedVector2Array([Vector2(123, -62), Vector2(-30, -112), Vector2(-30, -26)]), Color(UITheme.C_WARN, 0.4))   # 카메라가 보는 곳
+	_limb([Vector2(104, -32), Vector2(152, -32)], 5.0, FAR)
+	_limb([Vector2(110, -32), Vector2(110, 0)], 4.0, FAR)
+	_limb([Vector2(146, -32), Vector2(146, 0)], 4.0, FAR)
+	_limb([Vector2(117, -38), Vector2(140, -38)], 3.0, BODY)
+	_limb([Vector2(118, -39), Vector2(125, -61)], 3.0, BODY)
+	draw_circle(Vector2(123, -62), 2.6, GLOVE)
 	var y := 6.0
 	for end: Array in [[12.0, 1.0], [108.0, -1.0]]:
-		draw_line(Vector2(60 - 18 * end[1], y), Vector2(end[0], y), UITheme.C_WARN, 1.6, true)
-		draw_colored_polygon(PackedVector2Array([Vector2(end[0], y), Vector2(end[0] + 6 * end[1], y - 3.5), Vector2(end[0] + 6 * end[1], y + 3.5)]), UITheme.C_WARN)
-	draw_string(get_theme_font("font", "Section"), Vector2(41, y + 4), "1~2 m", HORIZONTAL_ALIGNMENT_CENTER, 38, 11, UITheme.C_WARN)
+		draw_line(Vector2(60 - 21 * end[1], y), Vector2(end[0], y), BODY, 1.6, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(end[0], y), Vector2(end[0] + 6 * end[1], y - 3.5), Vector2(end[0] + 6 * end[1], y + 3.5)]), BODY)
+	draw_string(get_theme_font("font", "Section"), Vector2(41, y + 4), "1~2 m", HORIZONTAL_ALIGNMENT_CENTER, 38, 11, BODY)
 
 
-func _hair(head: Vector2) -> void:
-	var cap := PackedVector2Array()
-	for i: int in 15:
-		cap.append(head + Vector2.from_angle(lerpf(PI * 0.93, PI * 1.82, i / 14.0)) * 11.5)
-	cap.append(head + Vector2(3, -5))
-	cap.append(head + Vector2(-5, -2))
-	draw_colored_polygon(cap, Color(0.24, 0.14, 0.13))
-	draw_circle(head + Vector2(6.5, -1.0), 1.4, INK)
-
-
-## 먹색 테두리를 두른 둥근 팔다리
+## 겹친 팔다리가 나뉘어 보이게 종이색 테두리를 두른다
 func _limb(points: Array, width: float, color: Color) -> void:
-	color.a = 1.0
-	for layer: Array in [[width + 4.0, INK], [width, color]]:
+	for layer: Array in [[width + 3.5, UITheme.C_PAPER], [width, color]]:
 		for i: int in points.size() - 1:
 			draw_line(points[i], points[i + 1], layer[1], layer[0], true)
 		for q: Vector2 in points:
@@ -141,8 +125,7 @@ func _limb(points: Array, width: float, color: Color) -> void:
 
 
 func _ball(at: Vector2, radius: float, color: Color) -> void:
-	color.a = 1.0
-	draw_circle(at, radius + 2.0, INK, true, -1.0, true)
+	draw_circle(at, radius + 2.0, UITheme.C_PAPER, true, -1.0, true)
 	draw_circle(at, radius, color, true, -1.0, true)
 
 
@@ -152,7 +135,7 @@ func _trail() -> void:
 	var since := clock - hit + 0.08
 	if hit < 0.0 or since < 0.0 or since > 0.4:
 		return
-	var color := Color(UITheme.C_WARN, 0.85 * (1.0 - since / 0.4))
+	var color := Color(GLOVE, 0.9 * (1.0 - since / 0.4))
 	if move == "punch":
 		for s: Array in [[-94.0, 24.0], [-64.0, 30.0]]:
 			draw_colored_polygon(PackedVector2Array([Vector2(s[1], s[0]), Vector2(56, s[0] - 2.2), Vector2(56, s[0] + 2.2)]), color)
@@ -172,7 +155,7 @@ func _ring() -> void:
 	if ring <= 0.0 or clock > minf(ring, ring_cut):
 		var since := clock - minf(ring, ring_cut)
 		if ring > 0.0 and since < 0.35:   # 막거나 끊은 순간
-			draw_arc(RING_AT, 14.0 + since * 60.0, 0.0, TAU, 48, Color(UITheme.C_ACCENT, 1.0 - since / 0.35), 4.0, true)
+			draw_arc(RING_AT, 14.0 + since * 60.0, 0.0, TAU, 48, Color(GLOVE, 1.0 - since / 0.35), 4.0, true)
 		return
 	draw_set_transform(_origin + RING_AT * _scale, 0.0, Vector2.ONE * _scale * 0.34)
 	Telegraph.paint(self, 1.0 - clock / ring, heavy)

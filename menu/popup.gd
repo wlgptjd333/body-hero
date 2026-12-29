@@ -4,8 +4,11 @@ extends Control
 
 signal closed
 
+const Leader := preload("res://menu/leader.gd")
+
 var _body := VBoxContainer.new()
 var _head: HBoxContainer
+var _picked_row := 0   ## picker에서 처음 고를 줄
 var _scroll := ScrollContainer.new()
 
 
@@ -76,58 +79,95 @@ func section(text: String) -> void:
 	_body.add_child(UITheme.label(text, "Section"))
 
 
-## 위쪽의 갈래 단추. 고르면 on_pick(번호)를 부르고 다시 그린다.
+## 위쪽의 갈래. 고르면 on_pick(번호)를 부르고 다시 그린다.
 func tabs(names: Array[String], current: int, on_pick: Callable) -> void:
 	var row: Array = []
 	for i: int in names.size():
-		var b := UITheme.button(names[i], func() -> void:
+		row.append(UITheme.button(names[i], func() -> void:
 			on_pick.call(i)
-			refresh.call_deferred(), "ChosenButton" if i == current else "")
-		b.size_flags_horizontal = SIZE_EXPAND_FILL
-		row.append(b)
-	_body.add_child(UITheme.row(row))
+			refresh.call_deferred(), "TabOn" if i == current else "Tab"))
+	var h := UITheme.row(row)
+	h.add_theme_constant_override("separation", 4)
+	_body.add_child(h)
 
 
-## 그림이 위에 있는 세로 카드. 한 줄에 여러 개를 나란히 놓는다.
-static func picture_card(picture: Control, picture_height: float, title: String, note: String, desc: String, control: Control = null, chosen: bool = false) -> Control:
-	var v := VBoxContainer.new()
-	picture.custom_minimum_size.y = picture_height
-	v.add_child(picture)
-	for part: Array in [[title, "HudText"], [note, "KeyText"], [desc, ""]]:
-		if part[0] != "":
-			var l := UITheme.label(part[0], part[1], true)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(l)
-	if control:
-		var gap := Control.new()
-		gap.size_flags_vertical = SIZE_EXPAND_FILL
-		v.add_child(gap)
-		v.add_child(control)
+## 왼쪽의 큰 그림과 오른쪽의 목록. 줄에 마우스나 포커스가 닿으면 그림이 바뀐다.
+## items: [{"title", "side"(오른쪽 값), "desc", "control"(단추)}, ...]. picture(번호)가 그림을 만든다.
+func picker(items: Array, picture: Callable, area: Vector2) -> Control:
+	var frame := PanelContainer.new()
+	frame.theme_type_variation = "Paper"
+	frame.custom_minimum_size = area
+	frame.size_flags_vertical = SIZE_SHRINK_BEGIN
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 0)
+	var select := func(i: int) -> void:
+		if frame.get_child_count() > 0 and i == _picked_row:
+			return
+		_picked_row = i
+		for old: Node in frame.get_children():
+			frame.remove_child(old)
+			old.queue_free()
+		frame.add_child(picture.call(i))
+		for j: int in list.get_child_count():
+			list.get_child(j).theme_type_variation = "RowOn" if j == i else "Row"
+	for i: int in items.size():
+		list.add_child(_row(items[i], select.bind(i)))
+	select.call(clampi(_picked_row, 0, items.size() - 1))
+	var h := UITheme.row([frame, list])
+	h.add_theme_constant_override("separation", 22)
+	return h
+
+
+func _row(item: Dictionary, on_pick: Callable) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.theme_type_variation = "CardOn" if chosen else "Card"
-	panel.custom_minimum_size.x = 10   # 글 길이와 상관없이 폭을 똑같이 나눈다
-	panel.size_flags_horizontal = SIZE_EXPAND_FILL
-	panel.add_child(v)
+	panel.theme_type_variation = "Row"
+	panel.custom_minimum_size.y = 84
+	var pick := Button.new()   # 줄 전체가 눌리게 맨 뒤에 깐다
+	pick.flat = true
+	pick.mouse_entered.connect(on_pick)
+	pick.focus_entered.connect(on_pick)
+	pick.focus_entered.connect(Sfx.ui_move.bind(false))
+	panel.add_child(pick)
+	var control: Control = item.get("control")
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = SIZE_EXPAND_FILL
+	text.size_flags_vertical = SIZE_SHRINK_CENTER
+	text.mouse_filter = MOUSE_FILTER_IGNORE
+	text.add_theme_constant_override("separation", 2)
+	text.add_child(entry(item["title"], item.get("side", ""), control != null))
+	if item.get("desc", "") != "":
+		text.add_child(UITheme.label(item["desc"], "", true))
+	var h := UITheme.row([text])
+	h.mouse_filter = MOUSE_FILTER_IGNORE
+	if control:
+		pick.focus_mode = FOCUS_NONE   # 단추가 있는 줄은 단추만 고를 수 있으면 된다
+		control.focus_entered.connect(on_pick)
+		control.mouse_entered.connect(on_pick)
+		h.add_child(control)
+	panel.add_child(h)
 	return panel
+
+
+## 메뉴판의 한 줄: 이름 ······ 값
+static func entry(title: String, value: Variant, dots: bool = true) -> HBoxContainer:
+	var name := UITheme.label(title, "HudText")
+	name.size_flags_horizontal = SIZE_FILL
+	var h := UITheme.row([name, Leader.new()] if dots else [name])
+	h.mouse_filter = MOUSE_FILTER_IGNORE
+	if value is Control:
+		h.add_child(value)
+	elif value != "":
+		var v := UITheme.label(value, "KeyText")
+		v.size_flags_horizontal = SIZE_FILL if dots else SIZE_EXPAND_FILL
+		v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(v)
+	return h
 
 
 ## 왼쪽에 이름, 오른쪽에 조작하는 것들
 func line(name: String, controls: Array) -> void:
 	_body.add_child(UITheme.row([UITheme.label(name)] + controls))
-
-
-## 제목·설명과 오른쪽 단추가 있는 카드
-func card(title: String, desc: String, controls: Array = []) -> void:
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 2)
-	text.add_child(UITheme.label(title))
-	if desc != "":
-		text.add_child(UITheme.label(desc, "Caption", true))
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = "Card"
-	panel.add_child(UITheme.row([text] + controls))
-	_body.add_child(panel)
 
 
 static func bar(value: float, max_value: float, width: float = 0.0, height: float = 12.0) -> ProgressBar:

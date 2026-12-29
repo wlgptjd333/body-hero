@@ -57,10 +57,6 @@ func set_last_played(id: String) -> void:
 		changed.emit()
 
 
-static func star_text(n: int) -> String:
-	return "★".repeat(n) + "☆".repeat(3 - n)
-
-
 static func time_text(sec: float) -> String:
 	if sec < 0.0:
 		return "기록 없음"

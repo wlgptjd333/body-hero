@@ -200,7 +200,7 @@ func test_win_gives_reward_once_and_opens_result() -> void:
 	for b: Button in f._overlay._buttons.get_children():
 		assert_true(f.get_viewport_rect().encloses(b.get_global_rect()), "단추가 화면 안에 있다: %s" % b.text)
 	assert_eq(f._overlay._stars.get_child_count(), 3)
-	assert_eq(f._overlay._stars.get_children().filter(func(l: Label) -> bool: return l.theme_type_variation == "Star").size(),
+	assert_eq(f._overlay._stars.get_children().filter(func(star: Control) -> bool: return star.got == 1).size(),
 		int(GameState.stages.stars["stage_1"]), "받은 별만 노랗다")
 
 

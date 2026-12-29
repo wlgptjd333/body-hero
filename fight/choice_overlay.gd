@@ -3,6 +3,7 @@ extends CanvasLayer
 ## 첫 번째 단추는 왼손, 두 번째 단추는 오른손 공격으로도 고를 수 있다(카메라 앞에서 마우스까지 가지 않도록).
 
 const ARM_SEC := 1.0   ## 창이 뜨기 전에 날린 주먹으로 바로 골라지지 않게 기다리는 시간
+const Stars := preload("res://menu/stars.gd")
 const GLOVES := [
 	preload("res://assets/textures/characters/player/left_glove.png"),
 	preload("res://assets/textures/characters/player/right_glove.png"),
@@ -84,8 +85,7 @@ func _show_stars(count: int) -> void:
 	_stars.visible = count > 0
 	for i: int in 3 if count > 0 else 0:
 		var got := i < count
-		var star := UITheme.label("★", "Star" if got else "StarOff")
-		star.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var star := Stars.make(1 if got else 0, 34.0, 1)
 		_stars.add_child(star)
 		if got:
 			star.modulate.a = 0.0

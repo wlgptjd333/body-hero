@@ -1,6 +1,7 @@
 extends "res://menu/popup.gd"
 ## 상대 고르기: 왼쪽에서 고르면 오른쪽에 크게 보여 준다.
 
+const Stars := preload("res://menu/stars.gd")
 const THUMB := Vector2(166, 146)
 const PREVIEW := Vector2(620, 318)
 
@@ -58,12 +59,8 @@ func _detail() -> Control:
 	var title := UITheme.label("%s\n%s" % [c.title, c.monster], "Title")
 	title.position = Vector2(18, 12)
 	view.add_child(title)
-	var stars := UITheme.label(s.star_text(int(s.stars.get(_picked, 0))), "Title")
-	stars.add_theme_color_override("font_color", UITheme.C_WARN)
-	stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	stars.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-	stars.offset_right = -18
-	stars.offset_top = 12
+	var stars := Stars.make(int(s.stars.get(_picked, 0)), 17.0)
+	stars.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 14)
 	view.add_child(stars)
 
 	var desc := UITheme.label(c.description, "", true)

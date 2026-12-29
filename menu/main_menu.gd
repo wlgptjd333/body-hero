@@ -2,6 +2,7 @@ extends Control
 ## 첫 화면: 왼쪽에 제목과 메뉴, 가운데에 다음 상대, 오른쪽에 오늘의 운동.
 
 const Popup_ := preload("res://menu/popup.gd")
+const Stars := preload("res://menu/stars.gd")
 const Enemy := preload("res://fight/enemy.gd")
 const PANELS := {
 	"상대 고르기": preload("res://menu/stage_select.gd"),
@@ -35,11 +36,12 @@ func _ready() -> void:
 			_item("훈련", GameState.start_fight.bind(s.TRAINING))
 	_item("끝내기", _quit)
 	start.grab_focus()
+	$Background.texture = next.background
 	_enemy.sprite_frames = Enemy.build_frames(next.sprites)
 	_enemy.play("idle")
 	$Shadow.position = _enemy.position + Vector2(0, next.feet * _enemy.scale.y)
 	$Next.text = next.monster
-	$NextStars.text = s.star_text(int(s.stars.get(s.last_played, 0)))
+	$NextStars.add_child(Stars.make(int(s.stars.get(s.last_played, 0)), 15.0))
 	_show_today()
 
 
@@ -64,14 +66,14 @@ func _show_today() -> void:
 	_goal("%.0f / %.0f kcal" % [w.today_kcal(), w.goal()], w.today_kcal(), w.goal())
 	_today.add_child(UITheme.label("오늘의 도전", "Section"))
 	for c: Dictionary in GameState.daily.list(w.today_kcal()):
-		_goal("%s%s" % ["★ " if c["completed"] else "", c["title"]], c["current"], c["target"])
+		_goal(c["title"], c["current"], c["target"], c["completed"])
 	_today.add_child(UITheme.label("스웨트 %d" % GameState.growth.sweat, "Section"))
 
 
-func _goal(text: String, value: float, target: float) -> void:
+func _goal(text: String, value: float, target: float, done: bool = false) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
-	v.add_child(UITheme.label(text))
+	v.add_child(UITheme.label(text + "   끝" if done else text, "KeyText" if done else ""))
 	v.add_child(Popup_.bar(value, target, 0.0, 8.0))
 	_today.add_child(v)
 

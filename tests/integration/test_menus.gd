@@ -118,8 +118,7 @@ func test_default_glove_takes_the_bought_one_off() -> void:
 	add_child_autofree(p)
 	p._tab = 2
 	p.refresh()
-	var first: Button = p._buttons()[p.TABS.size()]
-	assert_eq(first.text, "장착")
+	var first: Button = p.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "장착")[0]
 	first.pressed.emit()
 	assert_eq(shop.equipped["glove"], "")
 	shop.reset()
@@ -144,3 +143,37 @@ func test_every_demo_move_uses_known_poses() -> void:
 		for i: int in 20:
 			for j: Vector2 in f.joints(F.MOVES[m][-1][0] * i / 19.0):
 				assert_true(Rect2(-40, -120, 120, 125).has_point(j), "%s %s" % [m, j])
+
+
+## 오른쪽 위에 붙인 별이 그림 밖으로 밀려나 잘린 적이 있다
+func test_stars_stay_inside_the_picture() -> void:
+	GameState.stages.record_clear("stage_1", 41.0, 22, 12.0)
+	var records: Control = load("res://menu/records_panel.gd").new()
+	records._tab = 1
+	for p: Control in [load("res://menu/stage_select.gd").new(), records]:
+		add_child_autofree(p)
+		await wait_physics_frames(3)
+		var stars := p.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.get_script() == load("res://menu/stars.gd"))
+		assert_eq(stars.size(), 1)
+		assert_true(stars[0].get_parent().get_global_rect().encloses(stars[0].get_global_rect()))
+
+
+func test_korean_lines_break_only_at_spaces() -> void:
+	var plain := "카운터가 되어 피해가 두 배입니다"
+	var text := UITheme.keep_words(plain)
+	assert_eq(text.replace("\u2060", ""), plain)
+	assert_gt(_broken_words(plain), 0, "이음표가 없으면 낱말이 끊긴다")
+	assert_eq(_broken_words(text), 0)
+
+
+## 띄어쓰기가 아닌 곳에서 시작하는 줄의 수
+func _broken_words(text: String) -> int:
+	var lines := TextParagraph.new()
+	lines.width = 90.0
+	lines.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	lines.add_string(text, ThemeDB.get_default_theme().default_font if ThemeDB.get_default_theme().default_font else ThemeDB.fallback_font, 16)
+	var n := 0
+	for i: int in range(1, lines.get_line_count()):
+		if text[lines.get_line_range(i).x - 1] != " ":
+			n += 1
+	return n

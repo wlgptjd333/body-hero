@@ -2,6 +2,7 @@ extends "res://menu/popup.gd"
 ## 기록: 운동, 스테이지, 업적.
 
 const StageSelect := preload("res://menu/stage_select.gd")
+const Stars := preload("res://menu/stars.gd")
 const DailyChart := preload("res://menu/daily_chart.gd")
 const TABS: Array[String] = ["운동", "스테이지", "업적"]
 
@@ -60,25 +61,25 @@ func _chart(box: VBoxContainer, points: Array, unit: String, from_zero: bool, co
 
 func _stages(box: VBoxContainer) -> void:
 	var s := GameState.stages
-	var grid := _grid(3)
+	var grid := _grid(3, 16)
 	for id: String in s.IDS:
 		var r := s.record(id)
 		var stars := int(s.stars.get(id, 0))
 		var c: StageConfig = s.config(id)
-		var view := StageSelect.scene(c, Vector2(0, 142), 0.9 if stars > 0 else 0.35)
+		var view := StageSelect.scene(c, Vector2(0, 166), 0.9 if stars > 0 else 0.35)
 		var name := UITheme.label(c.monster, "HudText")
 		name.position = Vector2(10, 6)
 		view.add_child(name)
 		if stars > 0:
-			var got := UITheme.label(s.star_text(stars), "HudText")
-			got.add_theme_color_override("font_color", UITheme.C_WARN)
-			got.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			got.set_anchors_and_offsets_preset(PRESET_TOP_WIDE)
-			got.offset_right = -10
-			got.offset_top = 6
+			var got := Stars.make(stars, 12.0)
+			got.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT, PRESET_MODE_MINSIZE, 8)
 			view.add_child(got)
-		var desc := "최단 %s   콤보 %d   피해 %.0f" % [s.time_text(r["best_time"]), r["best_combo"], maxf(r["least_dmg"], 0.0)] if stars > 0 else "아직 이기지 못함"
-		grid.add_child(picture_card(view, 142.0, "", "", desc))
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 5)
+		v.add_child(view)
+		v.add_child(UITheme.label("최단 %s   콤보 %d   피해 %.0f" % [s.time_text(r["best_time"]), r["best_combo"], maxf(r["least_dmg"], 0.0)] if stars > 0 else "아직 이기지 못함", "" if stars > 0 else "Caption"))
+		grid.add_child(v)
 	box.add_child(grid)
 	if not s.history.is_empty():
 		box.add_child(UITheme.label("최근 클리어 시간   " + "   ".join(s.history.map(s.time_text)), "Caption", true))
@@ -86,31 +87,50 @@ func _stages(box: VBoxContainer) -> void:
 
 func _achievements(box: VBoxContainer) -> void:
 	var a := GameState.achievements
-	var grid := _grid(2)
+	var grid := _grid(2, 36)
+	grid.add_theme_constant_override("v_separation", 0)
 	for id: String in a.DEFS:
 		var d: Dictionary = a.DEFS[id]
 		var n := int(a.progress.get(id, 0))
 		var got: bool = a.done.get(id, false)
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = SIZE_EXPAND_FILL
-		text.add_theme_constant_override("separation", 3)
-		text.add_child(UITheme.label(d["title"], "KeyText" if got else ""))
+		text.add_theme_constant_override("separation", 2)
+		text.add_child(UITheme.label(d["title"], "HudText"))
 		text.add_child(UITheme.label(d["desc"], "Caption"))
-		text.add_child(bar(n, d["target"], 0.0, 8.0))
-		var count := _value("달성" if got else "%d / %d" % [n, d["target"]])
-		count.custom_minimum_size.x = 104
-		count.size_flags_horizontal = SIZE_SHRINK_END
-		var panel := PanelContainer.new()
-		panel.theme_type_variation = "CardOn" if got else "Card"
-		panel.size_flags_horizontal = SIZE_EXPAND_FILL
-		panel.add_child(UITheme.row([text, count]))
-		grid.add_child(panel)
+		var row := PanelContainer.new()
+		row.theme_type_variation = "Row"
+		row.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.custom_minimum_size.y = 84
+		row.add_child(UITheme.row([text, Stamp.new() if got else _progress(n, d["target"])]))
+		grid.add_child(row)
 	box.add_child(grid)
 
 
-static func _grid(columns: int) -> GridContainer:
+func _progress(n: int, target: int) -> Control:
+	var v := VBoxContainer.new()
+	v.size_flags_vertical = SIZE_SHRINK_CENTER
+	v.custom_minimum_size.x = 130
+	v.add_child(_value("%d / %d" % [n, target]))
+	v.add_child(bar(n, target, 0.0, 6.0))
+	return v
+
+
+## 이룬 업적에 찍히는 도장
+class Stamp extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(104, 50)
+		size_flags_vertical = SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		draw_set_transform(size * 0.5, -0.12)
+		draw_rect(Rect2(-41, -19, 82, 38), UITheme.C_HEAVY, false, 3.0, true)
+		draw_string(get_theme_font("font", "Section"), Vector2(-38, 9), "달성", HORIZONTAL_ALIGNMENT_CENTER, 76, 25, UITheme.C_HEAVY)
+
+
+static func _grid(columns: int, gap: int) -> GridContainer:
 	var g := GridContainer.new()
 	g.columns = columns
-	g.add_theme_constant_override("h_separation", 10)
-	g.add_theme_constant_override("v_separation", 10)
+	g.add_theme_constant_override("h_separation", gap)
+	g.add_theme_constant_override("v_separation", 12)
 	return g
