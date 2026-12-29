@@ -13,5 +13,8 @@ tools/python_embed/
 *.pyc
 __pycache__/
 
+# Local tools
+.superpowers/
+
 # pose_data.json / pose_recordings_meta.json 은 GitHub에 포함 가능(학습 재현용).
 # 단일 파일 100MB 초과 시 GitHub가 거부하므로 그 경우 Git LFS 또는 분할을 검토하세요.

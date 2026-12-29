@@ -1,4 +1,4 @@
-<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/pose-replay-919fcc9a-still-dark.webp"/><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/pose-replay-919fcc9a-still-light.webp"/><source media="(prefers-color-scheme: dark)" srcset="docs/images/pose-replay-919fcc9a-dark.webp"/><img src="docs/images/pose-replay-919fcc9a-light.webp" width="100%" alt="Body Hero. 웹캠 하나로 하는 2D 복싱 게임. 실제 플레이 기록으로 움직이는 버거집 직원 캐릭터와, 같은 순간 모델이 낸 동작 확률 그래프"/></picture>
+<picture><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/pose-replay-b9a2d38f-still-dark.webp"/><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/pose-replay-b9a2d38f-still-light.webp"/><source media="(prefers-color-scheme: dark)" srcset="docs/images/pose-replay-b9a2d38f-dark.webp"/><img src="docs/images/pose-replay-b9a2d38f-light.webp" width="100%" alt="Body Hero. 웹캠 하나로 하는 2D 복싱 게임. 실제 플레이 기록으로 움직이는 버거집 직원 캐릭터와, 같은 순간 모델이 낸 동작 확률 그래프"/></picture>
 
 [![release](https://img.shields.io/github/v/release/wlgptjd333/body-hero?style=flat-square&color=555&label=release)](https://github.com/wlgptjd333/body-hero/releases/latest)
 ![platform](https://img.shields.io/badge/Windows-10%20%7C%2011-555?style=flat-square)
@@ -148,7 +148,7 @@ flowchart LR
 
 ### 알려진 약점
 
-비스듬히 서서 하는 오른손 어퍼컷은 펀치로 먼저 인식될 때가 있습니다. 실험자 1명의 플레이에서 정면은 12번 모두 맞았지만, 비스듬한 자세는 5번 중 2번만 첫 판정이 맞았습니다. 확인한 내용과 개선 계획은 [#1](https://github.com/wlgptjd333/body-hero/issues/1)에 정리했습니다.
+비스듬히 서서 하는 오른손 어퍼컷은 펀치로 먼저 인식될 때가 있습니다. 실험자 1명의 플레이에서 정면은 12번 모두 맞았지만, 비스듬한 자세는 5번 중 2번만 첫 판정이 맞았습니다. 확인한 내용과 개선 계획은 [#1](https://github.com/wlgptjd333/body-hero/issues/1)에 정리했습니다. 데이터를 바꿔 다시 학습해 봤지만 v1.1보다 확실히 나은 모델은 나오지 않아 그대로 두었습니다([실험 보고서](experiments/retrain_angle/README.md)).
 
 v1.1 모델의 정확도는 녹화 단위 홀드아웃에서 99.03%, 처음 보는 녹화 묶음 5겹에서 평균 89.5%였습니다.
 
