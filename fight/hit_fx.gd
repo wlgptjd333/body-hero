@@ -35,7 +35,10 @@ class Impact extends Node2D:
 		for ink: bool in [true, false]:
 			for s: Array in strokes:
 				var dir := Vector2.from_angle(s[0])
-				var side: Vector2 = dir.orthogonal() * (s[2] * thin * size + (4.0 if ink else 0.0))
+				var half: float = s[2] * thin * size + (4.0 if ink else 0.0)
+				if half < 0.3:
+					continue   # 다 사그라든 획은 면적이 없어 그릴 수 없다
+				var side: Vector2 = dir.orthogonal() * half
 				var length: float = s[1] * size
 				var from: Vector2 = dir * length * lerpf(0.05, 0.75, progress)   # 뒤쪽 끝이 따라오며 사라진다
 				var to: Vector2 = dir * length * lerpf(0.45, 1.0, out)

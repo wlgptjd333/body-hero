@@ -10,6 +10,9 @@ var guard := false
 var fps := 0.0
 var pose := PackedVector2Array()   ## 0~1 화면 좌표. 순서는 webcam_bridge.py의 POSE_POINTS
 
+var only_sid := 0      ## 게임이 켠 프로그램의 번호. 0이면 누가 보내든 받는다(손으로 켰을 때)
+var stranger := false  ## 직전 패킷이 다른 프로그램의 것이었다
+
 var _sid := -1
 var _power := {}   ## 최근 동작 번호 -> 세기
 var _last_id := 0
@@ -28,11 +31,14 @@ func read(bytes: PackedByteArray) -> Variant:
 	var d: Dictionary = json.data
 	if int(d.get("v", 0)) != VERSION:
 		return null
+	var sid := int(d.get("sid", 0))
+	stranger = only_sid != 0 and sid != only_sid
+	if stranger:
+		return null
 	status = str(d.get("st", ""))
 	guard = int(d.get("guard", 0)) == 1
 	fps = float(d.get("fps", 0.0))
 	pose = _points(d.get("pose", []))
-	var sid := int(d.get("sid", 0))
 	var first := sid != _sid
 	if first:
 		_sid = sid

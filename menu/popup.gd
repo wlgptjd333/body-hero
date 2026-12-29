@@ -41,6 +41,19 @@ func _init(title: String = "", width: float = 640.0, height: float = 560.0) -> v
 
 func _ready() -> void:
 	refresh()
+	_focus_first.call_deferred()
+
+
+## 마우스 없이도 쓸 수 있게 처음 단추를 잡아 둔다. 창이 스스로 잡은 것이 있으면 그대로 둔다.
+func _focus_first() -> void:
+	var now := get_viewport().gui_get_focus_owner()
+	if now != null and is_ancestor_of(now):
+		return
+	for b: BaseButton in _buttons():
+		if b.focus_mode == FOCUS_ALL and not b.disabled:
+			b.grab_focus()
+			return
+	(_head.get_child(1) as Control).grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:

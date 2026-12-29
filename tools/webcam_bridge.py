@@ -27,7 +27,7 @@ from mediapipe.tasks.python.vision.core import image as mp_image
 
 from action_decider import ATTACKS, SENSITIVITIES, ActionDecider
 from arm_motion import ArmMotion, PowerMeter
-from cv_capture import BACKENDS, open_cv_video_capture
+from cv_capture import BACKENDS, crop_to_4_3, open_cv_video_capture
 from game_link import GameLink
 from player_tracker import ZONE_MARGIN, PlayerTracker
 from pose_class_names import POSE_CLASS_NAMES
@@ -36,6 +36,10 @@ from pose_normalize import normalize_landmarks_flat
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
+BLINK_SEC = 1.0          # 화면이 이보다 짧게 끊긴 것은 알리지 않는다
+LOAD_SEC = 60.0          # 자세 모델을 이만큼 못 열면 끝낸다. 게임이 다시 켠다
+FIRST_FRAME_SEC = 15.0   # 카메라가 열리고도 첫 화면이 이만큼 안 오면 다시 연다
+STUCK_SEC = 5.0          # 잘 나오던 화면이 이만큼 끊기면 다시 연다
 WIDTH, HEIGHT = 480, 360
 WINDOW = "Body Hero Webcam"
 # 게임 화면에 그릴 상반신: 코, 어깨, 팔꿈치, 손목, 골반 (게임의 pose_view.gd와 순서가 같아야 한다)
@@ -127,8 +131,11 @@ class Recognizer:
 
 
 def create_landmarker():
+    # 경로를 넘기면 Windows에서 한글이 든 폴더(사용자 이름 등)의 파일을 열지 못하므로 내용을 넘긴다
+    with open(os.path.join(HERE, "pose_landmarker.task"), "rb") as f:
+        model = f.read()
     opts = vision.PoseLandmarkerOptions(
-        base_options=mp_tasks.BaseOptions(model_asset_path=os.path.join(HERE, "pose_landmarker.task")),
+        base_options=mp_tasks.BaseOptions(model_asset_buffer=model),
         running_mode=vision.RunningMode.VIDEO,
         num_poses=3,
         min_pose_detection_confidence=0.55,
@@ -209,7 +216,11 @@ def run(args, link: GameLink, log: PlayLog) -> int:
         return 3
     print(f"카메라 {args.camera_index}번 열림 ({note})", flush=True)
     rec = Recognizer(PoseModel(os.path.join(HERE, "pose_model.npz")), args.sensitivity)
+    began = time.monotonic()
     while loader.is_alive():
+        if time.monotonic() - began > LOAD_SEC:
+            print("자세 모델을 여는 데 너무 오래 걸려 끝냅니다.", flush=True)
+            os._exit(4)   # 멈춘 스레드가 있어 보통 방법으로는 끝나지 않을 수 있다
         link.send("loading")
         loader.join(0.2)
     if "err" in loaded:
@@ -218,6 +229,7 @@ def run(args, link: GameLink, log: PlayLog) -> int:
     frames = LatestFrame(cap)
     times: deque = deque(maxlen=30)
     i = 0
+    last_frame = time.monotonic()
     print("준비 완료", flush=True)
     try:
         while True:
@@ -226,12 +238,17 @@ def run(args, link: GameLink, log: PlayLog) -> int:
                 return 0
             frame = frames.get()
             if frame is None:
-                if frames.failed:
+                gap = time.monotonic() - last_frame
+                if frames.failed or gap > (STUCK_SEC if i else FIRST_FRAME_SEC):
                     wait_and_report(link, "no_camera", 1.0)
                     return 3
-                link.send("no_camera")
+                if i == 0:
+                    link.send("loading")   # 카메라가 켜지는 데 몇 초 걸리기도 한다
+                elif gap > BLINK_SEC:
+                    link.send("no_camera")
                 continue
-            small = cv2.resize(cv2.flip(frame, 1), (WIDTH, HEIGHT))
+            last_frame = time.monotonic()
+            small = cv2.resize(cv2.flip(crop_to_4_3(frame), 1), (WIDTH, HEIGHT))
             img = mp_image.Image(image_format=mp_image.ImageFormat.SRGB, data=cv2.cvtColor(to_square(small), cv2.COLOR_BGR2RGB))
             # 학습·실측 데이터를 모은 때와 같게, 시각은 프레임 번호로 준다 (MediaPipe의 좌표 평활이 이 값을 쓴다)
             poses = landmarker.detect_for_video(img, int(i * 1000 / FPS)).pose_landmarks
@@ -273,9 +290,13 @@ def main() -> int:
     ap.add_argument("--preview", action="store_true", help="미리보기 창")
     ap.add_argument("--debug", action="store_true", help="미리보기에 확률 상위 3개 표시")
     ap.add_argument("--log", metavar="FILE", help="자세와 판정을 JSONL로 기록")
+    ap.add_argument("--sid", type=int, default=0, help="패킷에 넣을 번호 (게임이 켤 때 씀)")
     ap.add_argument("--exit-with-game", action="store_true", help="게임이 꺼지면 따라서 종료 (게임이 켤 때 씀)")
     args = ap.parse_args()
-    link, log = GameLink(), PlayLog(args.log)
+    for out in (sys.stdout, sys.stderr):
+        if out is not None:
+            out.reconfigure(errors="replace")   # 한글을 못 쓰는 콘솔에서도 멈추지 않게
+    link, log = GameLink(sid=args.sid), PlayLog(args.log)
     try:
         return run(args, link, log)
     except KeyboardInterrupt:

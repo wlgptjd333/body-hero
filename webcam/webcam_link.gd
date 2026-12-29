@@ -14,6 +14,7 @@ const REPLY_EVERY_SEC := 1.0
 const SILENT_SEC := 2.0
 const EXIT_NO_CAMERA := 3
 const RETRY_SEC := 5.0
+const HANG_SEC := 90.0      ## 켜는 중에 이만큼 아무 말이 없으면 멈춘 것으로 보고 다시 켠다
 const MAX_CRASHES := 3
 
 const STATUS_TEXT := {
@@ -25,7 +26,7 @@ const STATUS_TEXT := {
 	"off_center": "화면 가운데로 와 주세요",
 	"ready": "인식 중",
 	"failed": "웹캠 인식을 켤 수 없음 (키보드로 플레이 가능)",
-	"port_busy": "다른 Body Hero가 켜져 있어 웹캠을 쓸 수 없음",
+	"port_busy": "다른 Body Hero가 웹캠을 쓰는 중",
 }
 
 var auto_start := true    ## 테스트에서 진짜 웹캠을 켜지 않으려고 끈다
@@ -41,6 +42,7 @@ var _crashes := 0
 var _reply_left := 0.0
 var _silent := 0.0
 var _retry_left := -1.0
+var _port_left := RETRY_SEC
 
 
 func _ready() -> void:
@@ -94,26 +96,32 @@ func restart() -> void:
 	_crashes = 0
 	if auto_start and status not in ["off", "installing", "port_busy"]:
 		stop()
+		_set_status("off")
 		start()
 
 
 func start() -> void:
 	_retry_left = -1.0
+	_reader.only_sid = randi_range(1, 0x7fffffff)   # 예전 게임이 남긴 프로그램과 섞이지 않게
 	var args := PackedStringArray([
-		tools_dir().path_join("webcam_bridge.py"), "--exit-with-game",
+		tools_dir().path_join("webcam_bridge.py"), "--exit-with-game", "--sid", str(_reader.only_sid),
 		"--camera-index", str(Settings.camera_index), "--sensitivity", Settings.sensitivity,
 	])
 	if Settings.camera_preview:
 		args.append("--preview")
 	_pid = OS.create_process(python_path(), args)
 	_silent = 0.0
-	_set_status("loading" if _pid > 0 else "failed")
+	if _pid <= 0:
+		_set_status("failed")
+	elif status != "no_camera":   # 카메라를 다시 찾는 동안에는 글자가 오락가락하지 않게 둔다
+		_set_status("loading")
 
 
 func stop() -> void:
 	if _pid > 0 and OS.is_process_running(_pid):
 		OS.kill(_pid)
 	_pid = -1
+	_reader.only_sid = 0
 	_retry_left = -1.0
 	_clear_input()
 
@@ -169,22 +177,27 @@ func _process(delta: float) -> void:
 		_reply_left = REPLY_EVERY_SEC
 		_udp.set_dest_address(_udp.get_packet_ip(), _udp.get_packet_port())
 		_udp.put_packet("ok".to_utf8_buffer())
-	if _silent > SILENT_SEC and _pid > 0 and status in ["ready", "no_person", "off_center"]:
+	if _silent > SILENT_SEC and status in ["ready", "no_person", "off_center"]:
 		_clear_input()
-		_set_status("loading")
+		_set_status("loading" if _pid > 0 else "off")
 	_watch_process(delta)
+	_watch_port(delta)
 
 
 func _receive(bytes: PackedByteArray) -> void:
 	var was_guarding := _reader.guard
 	var actions: Variant = _reader.read(bytes)
+	if _reader.stranger:   # 예전 게임이 남긴 프로그램이 카메라를 쥐고 있다. 바로 끄게 한다
+		_udp.set_dest_address(_udp.get_packet_ip(), _udp.get_packet_port())
+		_udp.put_packet("bye".to_utf8_buffer())
 	if actions == null:
 		return
 	_silent = 0.0
 	pose = _reader.pose
 	fps = _reader.fps
 	guard = _reader.guard
-	_set_status(_reader.status)
+	if not (status == "no_camera" and _reader.status == "loading"):
+		_set_status(_reader.status)
 	if _reader.status == "ready":
 		_crashes = 0
 	if guard != was_guarding:
@@ -193,7 +206,21 @@ func _receive(bytes: PackedByteArray) -> void:
 		action.emit(a[1], a[0])
 
 
+## 다른 Body Hero가 꺼지면 그때부터 웹캠을 쓴다.
+func _watch_port(delta: float) -> void:
+	if status != "port_busy" or not auto_start:
+		return
+	_port_left -= delta
+	if _port_left <= 0.0:
+		_port_left = RETRY_SEC
+		listen(PORT)
+		ensure_started()
+
+
 func _watch_process(delta: float) -> void:
+	if _pid > 0 and _silent > HANG_SEC:
+		OS.kill(_pid)
+		_silent = 0.0
 	if _pid > 0 and not OS.is_process_running(_pid):
 		var code := OS.get_process_exit_code(_pid)
 		_pid = -1

@@ -22,8 +22,16 @@ func before_each() -> void:
 func after_all() -> void:
 	GameState._path = _real_path
 	GameState.load_from_disk()
-	DirAccess.remove_absolute(PATH)
+	for end: String in ["", GameState.BACKUP]:
+		DirAccess.remove_absolute(PATH + end)
 	WebcamLink.auto_start = true
+
+
+func _menu() -> Control:
+	var m: Control = load(MENU).instantiate()
+	add_child_autofree(m)
+	await wait_physics_frames(2)
+	return m
 
 
 func _buttons(n: Node) -> Array:
@@ -188,3 +196,49 @@ func test_shipped_fonts_draw_korean() -> void:
 		if not ThemeDB.get_default_theme().has_font("font", name):
 			font = ThemeDB.get_default_theme().default_font
 		assert_true(font is FontFile and font.has_char("힣".unicode_at(0)) and font.has_char("뻗".unicode_at(0)), name)
+
+
+func test_first_screen_follows_reset() -> void:
+	GameState.stages.record_clear("stage_3", 10.0, 30, 0.0)
+	GameState.stages.set_last_played("stage_3")
+	var m: Control = await _menu()
+	m._open(m.PANELS["설정"])
+	GameState.reset_all()
+	m.get_node("PopupLayer").get_child(0).close()
+	await wait_physics_frames(2)
+	assert_eq(m.get_node("Hour").text, GameState.stages.config("stage_1").title)
+	assert_eq(m.get_node("NextStars").get_child(0).got, 0)
+
+
+func test_panels_can_be_used_with_the_keyboard_only() -> void:
+	var m: Control = await _menu()
+	for name: String in m.PANELS:
+		m._open(m.PANELS[name])
+		await wait_physics_frames(3)
+		var p: Control = m.get_node("PopupLayer").get_child(0)
+		var owner_: Control = get_viewport().gui_get_focus_owner()
+		assert_true(owner_ != null and p.is_ancestor_of(owner_), name)
+		p.close()
+		await wait_physics_frames(2)
+
+
+func test_closing_a_panel_returns_to_the_same_menu_item() -> void:
+	var m: Control = await _menu()
+	for name: String in m.PANELS:
+		var item: Button = m._menu.get_children().filter(func(b: Button) -> bool: return b.text == name)[0]
+		item.grab_focus()
+		item.pressed.emit()
+		await wait_physics_frames(3)
+		m.get_node("PopupLayer").get_child(0).close()
+		await wait_physics_frames(2)
+		assert_eq(get_viewport().gui_get_focus_owner(), item, name)
+
+
+func test_changing_the_goal_shows_at_once() -> void:
+	var p: Control = load("res://menu/records_panel.gd").new()
+	add_child_autofree(p)
+	var box: SpinBox = p.find_children("*", "SpinBox", true, false)[0]
+	box.value = 700
+	var texts := p.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+	assert_has(texts, "0 / 700 kcal")
+	assert_eq(GameState.workout.custom_goal, 700.0)

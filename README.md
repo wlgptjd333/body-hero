@@ -28,7 +28,7 @@
 
 ## 시작하기
 
-[Releases](https://github.com/wlgptjd333/body-hero/releases/latest)에서 `BodyHero-v2.0.0.zip`을 받아 풀고 `Body Hero.exe`를 켭니다. 설치할 것은 없습니다. Windows가 "PC 보호" 창을 띄우면 **추가 정보 → 실행**을 누르세요. 서명하지 않은 프로그램이라 나오는 창입니다.
+[Releases](https://github.com/wlgptjd333/body-hero/releases/latest)에서 `BodyHero-v2.0.1.zip`을 받아 풀고 `Body Hero.exe`를 켭니다. 설치할 것은 없습니다. Windows가 "PC 보호" 창을 띄우면 **추가 정보 → 실행**을 누르세요. 서명하지 않은 프로그램이라 나오는 창입니다.
 
 1. 카메라에서 1~2 m 떨어져 머리부터 골반까지 보이게 섭니다. 첫 화면 오른쪽 아래에 뼈대가 보이고 '인식 중'이라고 나오면 준비가 끝났습니다.
 2. **싸우기**를 누릅니다. 창이 떠 있을 때는 왼손·오른손 주먹으로도 단추를 고를 수 있습니다.

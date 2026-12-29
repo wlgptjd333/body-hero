@@ -25,25 +25,32 @@ var _clock := 0.0
 func _ready() -> void:
 	WebcamLink.ensure_started()
 	ScreenFx.wipe()
-	var s := GameState.stages
-	var next: StageConfig = s.config(s.last_played)
-	var start := UITheme.button("싸우기", GameState.start_fight.bind(s.last_played), "PrimaryButton")
+	var start := UITheme.button("싸우기", func() -> void: GameState.start_fight(GameState.stages.last_played), "PrimaryButton")
 	start.custom_minimum_size.y = 62
 	_menu.add_child(start)
 	for name: String in PANELS:
 		_item(name, _open.bind(PANELS[name]))
 		if name == "상대 고르기":
-			_item("몸풀기", GameState.start_fight.bind(s.TRAINING))
+			_item("몸풀기", GameState.start_fight.bind(GameState.stages.TRAINING))
 	_item("끝내기", _quit)
 	start.grab_focus()
+	_show_next()
+	_show_today()
+
+
+func _show_next() -> void:
+	var s := GameState.stages
+	var next: StageConfig = s.config(s.last_played)
 	$Background.texture = next.background
 	_enemy.sprite_frames = Enemy.build_frames(next.sprites)
 	_enemy.play("idle")
 	$Shadow.position = _enemy.position + Vector2(0, next.feet * _enemy.scale.y)
 	$Hour.text = next.title
 	$Next.text = next.monster
+	for old: Node in $NextStars.get_children():
+		$NextStars.remove_child(old)
+		old.queue_free()
 	$NextStars.add_child(Stars.make(int(s.stars.get(s.last_played, 0)), 15.0))
-	_show_today()
 
 
 func _process(delta: float) -> void:
@@ -80,13 +87,14 @@ func _goal(text: String, value: float, target: float, done: bool = false) -> voi
 
 
 func _open(panel: GDScript) -> void:
+	var from := get_viewport().gui_get_focus_owner()
 	var p: Control = panel.new()
 	$PopupLayer.add_child(p)
 	# 창 뒤로 글자가 비치지 않게 첫 화면은 배경만 남긴다
-	var from := get_viewport().gui_get_focus_owner()
 	_show_front(false)
 	p.closed.connect(func() -> void:
 		_show_front(true)
+		_show_next()   # 설정에서 기록을 지웠을 수 있다
 		_show_today()
 		if from:
 			from.grab_focus())

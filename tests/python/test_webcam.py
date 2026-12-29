@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 from action_decider import SENSITIVITIES, ActionDecider  # noqa: E402
 from arm_motion import SHOULDER, WRIST, ArmMotion, PowerMeter  # noqa: E402
+from cv_capture import crop_to_4_3  # noqa: E402
 from game_link import GameLink  # noqa: E402
 from player_tracker import PlayerTracker  # noqa: E402
 from pose_class_names import POSE_CLASS_NAMES  # noqa: E402
@@ -330,6 +331,35 @@ class LinkTest(unittest.TestCase):
         self.assertFalse(self.link.game_alive())
         self.game.sendto(b"ok", addr)
         self.assertTrue(self.link.game_alive())
+
+    def test_quits_at_once_when_the_game_has_another_program(self):
+        self.link.send("ready")
+        _, addr = self.game.recvfrom(2048)
+        self.game.sendto(b"bye", addr)
+        self.assertFalse(self.link.game_alive())
+
+    def test_uses_the_number_given_by_the_game(self):
+        link = GameLink(self.game.getsockname(), sid=77)
+        link.send("loading")
+        self.assertEqual(json.loads(self.game.recv(2048))["sid"], 77)
+        link.close()
+
+
+class FrameTest(unittest.TestCase):
+    def test_wide_camera_is_cropped_not_squeezed(self):
+        wide = np.zeros((720, 1280, 3), np.uint8)
+        wide[:, 640:] = 255
+        out = crop_to_4_3(wide)
+        self.assertEqual(out.shape, (720, 960, 3))
+        self.assertEqual((int(out[0, 479, 0]), int(out[0, 480, 0])), (0, 255))
+
+    def test_usual_camera_is_untouched(self):
+        for h, w in ((480, 640), (360, 480), (960, 1280)):
+            f = np.zeros((h, w, 3), np.uint8)
+            self.assertIs(crop_to_4_3(f), f)
+
+    def test_tall_camera_is_cropped_too(self):
+        self.assertEqual(crop_to_4_3(np.zeros((1280, 720, 3), np.uint8)).shape, (540, 720, 3))
 
 
 if __name__ == "__main__":

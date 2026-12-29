@@ -90,6 +90,7 @@ func hide_combo() -> void:
 
 
 func set_time(sec: float, note: String = "") -> void:
+	sec = floorf(sec * 10.0) / 10.0
 	_time.text = "%d:%04.1f%s" % [int(sec / 60.0), fmod(sec, 60.0), note]
 
 

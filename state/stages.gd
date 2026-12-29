@@ -68,6 +68,7 @@ func set_last_played(id: String) -> void:
 static func time_text(sec: float) -> String:
 	if sec < 0.0:
 		return "기록 없음"
+	sec = floorf(sec * 10.0 + 0.001) / 10.0   # 59.97초가 '60.0초'로 반올림되지 않게
 	return "%.1f초" % sec if sec < 60.0 else "%d분 %.1f초" % [int(sec / 60.0), fmod(sec, 60.0)]
 
 

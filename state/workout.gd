@@ -10,6 +10,7 @@ const ACTIONS := {
 const GENDERS := {"male": "남성", "female": "여성", "other": "기타"}
 const GOAL_MIN := 50.0
 const GOAL_MAX := 2000.0
+const REST_SEC := 15.0      ## 이보다 오래 가만히 있으면 운동한 시간으로 치지 않는다
 
 var totals := {}            ## 동작 -> 누적 횟수
 var weight_kg := 70.0
@@ -23,6 +24,7 @@ var daily_weight := {}
 
 var _active := false
 var _sec := 0.0
+var _still := 0.0           ## 마지막으로 움직인 뒤 지난 시간
 var _kcal := 0.0
 var _count := 0
 
@@ -32,12 +34,14 @@ var _count := 0
 func start_session() -> void:
 	_active = true
 	_sec = 0.0
+	_still = 0.0
 	_kcal = 0.0
 	_count = 0
 
 
 func add_action(action: String) -> void:
 	totals[action] = int(totals.get(action, 0)) + 1
+	_still = 0.0
 	if _active:
 		_count += 1
 		_kcal += B.KCAL[action]
@@ -45,9 +49,12 @@ func add_action(action: String) -> void:
 
 
 func tick(delta: float, guarding: bool) -> void:
-	if _active:
+	if not _active:
+		return
+	_still = 0.0 if guarding else _still + delta
+	if _still <= REST_SEC:
 		_sec += delta
-		_kcal += B.KCAL_GUARD_PER_SEC * delta if guarding else 0.0
+	_kcal += B.KCAL_GUARD_PER_SEC * delta if guarding else 0.0
 
 
 func is_active() -> bool:

@@ -13,6 +13,7 @@ const GLOVE_AREAS := [Rect2(234, 180, 394, 651), Rect2(113, 180, 394, 589)]   ##
 var _choices: Array[Callable] = []
 var _armed_at := 0
 var _by_hand := true
+var _arming: Tween
 
 @onready var _title: Label = $Center/Panel/Box/Title
 @onready var _stars: HBoxContainer = $Center/Panel/Box/Stars
@@ -30,6 +31,8 @@ func _ready() -> void:
 ## choices: [[글자, 함수], ...]
 ## result는 경기가 끝났을 때만: {"stars": 별 개수, "stats": [[이름, 값, 별 조건, 채웠는지], ...]}
 func open(title: String, body: String, choices: Array, by_hand: bool = true, result: Dictionary = {}) -> void:
+	if _arming:
+		_arming.kill()
 	_title.text = title
 	_title.theme_type_variation = "Title" if result.is_empty() else "Logo"
 	_title.modulate = UITheme.C_WARN if result.get("stars", 0) > 0 else Color.WHITE
@@ -50,7 +53,7 @@ func open(title: String, body: String, choices: Array, by_hand: bool = true, res
 		_choices.append(choices[i][1])
 		# 보스전 도움처럼 어느 쪽도 정답이 아닌 선택은 둘 다 같은 모양으로 보여 준다
 		var main := i == 0 or (by_hand and result.is_empty())
-		var b := UITheme.button(choices[i][0], choose.bind(i), "PrimaryButton" if main else "", "")
+		var b := UITheme.button(choices[i][0], _press.bind(i), "PrimaryButton" if main else "", "")
 		b.custom_minimum_size = Vector2(170, 52)
 		if by_hand and i < 2:
 			b.custom_minimum_size = Vector2(290, 72)
@@ -63,7 +66,13 @@ func open(title: String, body: String, choices: Array, by_hand: bool = true, res
 			b.add_theme_constant_override("h_separation", 14)
 		_buttons.add_child(b)
 	(_buttons.get_child(0) as Button).grab_focus.call_deferred()
-	_armed_at = Time.get_ticks_msec() + int(ARM_SEC * 1000.0)
+	_armed_at = Time.get_ticks_msec() + int(ARM_SEC * 1000.0) if by_hand else 0
+	if by_hand:   # 고를 수 있게 될 때까지 단추가 서서히 밝아진다
+		_buttons.modulate.a = 0.35
+		_arming = _buttons.create_tween().set_ignore_time_scale()
+		_arming.tween_property(_buttons, "modulate:a", 1.0, ARM_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	else:
+		_buttons.modulate.a = 1.0
 	show()
 
 
@@ -73,6 +82,19 @@ func choose(i: int) -> void:
 	hide()
 	Sfx.play("ui_ok")
 	_choices[i].call()
+
+
+## 단추를 눌렀다. 스페이스는 가드 키이기도 해서, 막으려던 손에 골라지지 않게 기다린다.
+func _press(i: int) -> void:
+	if Time.get_ticks_msec() >= _armed_at:
+		choose(i)
+
+
+## 멈춤 창은 Esc로도 닫는다. 첫 번째 단추가 '계속하기'다.
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and not _by_hand and event.is_action_pressed("ui_cancel") and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		choose(0)
 
 
 func attack(action: String) -> void:

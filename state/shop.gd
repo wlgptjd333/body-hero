@@ -23,7 +23,7 @@ const SAVE_KEY := {"glove": "equipped_glove_skin", "hit_effect": "equipped_hit_e
 var owned := {}
 var buffs := {}      ## 소모품 id -> 개수
 var equipped := {"glove": "", "hit_effect": ""}
-var just_used: Array[String] = []   ## 이번 경기에 쓴 준비물의 이름. 저장하지 않는다
+var just_used: Array[String] = []   ## 이번 경기에 쓴 준비물의 id. 저장하지 않는다
 
 
 func of_kind(kind: String) -> Array:
@@ -77,10 +77,19 @@ func use_buffs() -> Dictionary:
 		if buffs[id] > 0:
 			buffs[id] -= 1
 			effect.merge(ITEMS[id]["effect"], true)
-			just_used.append(ITEMS[id]["name"])
+			just_used.append(id)
 	if not effect.is_empty():
 		changed.emit()
 	return effect
+
+
+## 방금 쓴 준비물을 되돌린다.
+func return_buffs() -> void:
+	for id: String in just_used:
+		buffs[id] += 1
+	if not just_used.is_empty():
+		just_used = []
+		changed.emit()
 
 
 func save_to(cfg: ConfigFile) -> void:

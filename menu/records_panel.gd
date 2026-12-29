@@ -26,10 +26,20 @@ func _workout(box: VBoxContainer) -> void:
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 370
 	left.add_child(UITheme.label("오늘", "Section"))
-	left.add_child(UITheme.label("%.0f / %.0f kcal" % [w.today_kcal(), w.goal()], "Title"))
-	left.add_child(bar(w.today_kcal(), w.goal(), 0.0, 16.0))
-	for r: Array in [["하루 목표 (0이면 권장 %.0f)" % w.recommended_goal(), number(w.custom_goal, 0, w.GOAL_MAX, 10, "kcal", w.set_goal)],
-			["오늘 체중", number(w.weight_kg, 30, 180, 0.1, "kg", w.log_weight)]]:
+	var today := UITheme.label("", "Title")
+	var filled := bar(w.today_kcal(), w.goal(), 0.0, 16.0)
+	var show_goal := func() -> void:   # 목표나 체중을 바꾸면 바로 보이게
+		today.text = "%.0f / %.0f kcal" % [w.today_kcal(), w.goal()]
+		filled.max_value = w.goal()
+	show_goal.call()
+	left.add_child(today)
+	left.add_child(filled)
+	for r: Array in [["하루 목표 (0이면 권장 %.0f)" % w.recommended_goal(), number(w.custom_goal, 0, w.GOAL_MAX, 10, "kcal", func(v: float) -> void:
+				w.set_goal(v)
+				show_goal.call())],
+			["오늘 체중", number(w.weight_kg, 30, 180, 0.1, "kg", func(v: float) -> void:
+				w.log_weight(v)
+				show_goal.call())]]:
 		left.add_child(UITheme.row([UITheme.label(r[0]), r[1]]))
 	left.add_child(UITheme.label("이어서 운동한 날 %d일" % w.streak(), "Section"))
 	left.add_child(UITheme.label("지금까지 한 동작", "Section"))
@@ -79,7 +89,7 @@ func _fights(box: VBoxContainer) -> void:
 		v.size_flags_horizontal = SIZE_EXPAND_FILL
 		v.add_theme_constant_override("separation", 5)
 		v.add_child(view)
-		v.add_child(UITheme.label("%s   콤보 %d   피해 %.0f" % [s.time_text(r["best_time"]), r["best_combo"], maxf(r["least_dmg"], 0.0)] if stars > 0 else "아직 이기지 못했습니다.", "" if stars > 0 else "Caption"))
+		v.add_child(UITheme.label("%s   콤보 %d   피해 %d" % [s.time_text(r["best_time"]), r["best_combo"], ceili(maxf(r["least_dmg"], 0.0))] if stars > 0 else "아직 이기지 못했습니다.", "" if stars > 0 else "Caption"))
 		grid.add_child(v)
 	box.add_child(grid)
 	if not s.history.is_empty():

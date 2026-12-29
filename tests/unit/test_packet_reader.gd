@@ -63,3 +63,14 @@ func test_bad_packets_are_ignored() -> void:
 		assert_null(r.read(text.to_utf8_buffer()), text)
 	_read({})
 	assert_eq(_names(_read({"act": [[1, "dance", 100], ["x"], 3, [2, "squat", 100]]})), ["squat"])
+
+
+func test_only_our_own_program_is_listened_to() -> void:
+	r.only_sid = 7
+	_read({})
+	assert_eq(_names(_read({"act": [[1, "punch_l", 100]]})), ["punch_l"])
+	assert_null(_read({"sid": 8, "guard": 1, "st": "no_camera"}), "예전 게임이 남긴 프로그램")
+	assert_true(r.stranger)
+	assert_eq(r.status, "ready")
+	assert_eq(_names(_read({"act": [[1, "punch_l", 100], [2, "upper_r", 100]]})), ["upper_r"], "끼어들어도 다음 동작을 놓치지 않는다")
+	assert_false(r.stranger)

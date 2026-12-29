@@ -43,7 +43,10 @@ static func _extract(zip: String, target: String) -> bool:
 	var reader := ZIPReader.new()
 	if reader.open(zip) != OK:
 		return false
-	for path: String in reader.get_files():
+	# 도중에 꺼지면 다음에 처음부터 다시 받도록, 다 풀렸다는 표시인 python.exe를 맨 나중에 쓴다
+	var paths := Array(reader.get_files())
+	paths.sort_custom(func(a: String, b: String) -> bool: return b.get_file() == "python.exe" and a.get_file() != "python.exe")
+	for path: String in paths:
 		var out := target.path_join(path).simplify_path()
 		if not out.begins_with(target.simplify_path() + "/"):
 			continue
@@ -54,5 +57,6 @@ static func _extract(zip: String, target: String) -> bool:
 		var f := FileAccess.open(out, FileAccess.WRITE)
 		if f == null:
 			return false
-		f.store_buffer(reader.read_file(path))
+		if not f.store_buffer(reader.read_file(path)):
+			return false   # 디스크가 가득 찼다
 	return true

@@ -19,14 +19,15 @@ GAME_TIMEOUT_SEC = 10.0
 
 
 class GameLink:
-    def __init__(self, addr: tuple[str, int] = (HOST, PORT)) -> None:
+    def __init__(self, addr: tuple[str, int] = (HOST, PORT), sid: int = 0) -> None:
         self._addr = addr
         self._sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._sock.setblocking(False)
-        self._sid = int.from_bytes(os.urandom(4), "big") >> 1
+        self._sid = sid or int.from_bytes(os.urandom(4), "big") >> 1
         self._next_id = 1
         self._actions: deque = deque(maxlen=KEEP_ACTIONS)
         self._last_reply = time.monotonic()
+        self._dismissed = False
 
     def add_action(self, name: str, power: float = 1.0) -> None:
         self._actions.append([self._next_id, name, round(power * 100)])
@@ -46,16 +47,17 @@ class GameLink:
             pass   # 게임이 아직 안 떴을 때 Windows가 내는 오류. 다음 프레임에 다시 보낸다
 
     def game_alive(self) -> bool:
-        """게임은 1초마다 답장을 보낸다. 한동안 없으면 게임이 꺼진 것이다."""
+        """게임은 1초마다 답장을 보낸다. 한동안 없으면 게임이 꺼진 것이고, bye면 다른 프로그램을 쓰는 것이다."""
         while True:
             try:
-                self._sock.recvfrom(256)
+                if self._sock.recvfrom(256)[0] == b"bye":
+                    self._dismissed = True
                 self._last_reply = time.monotonic()
             except BlockingIOError:
                 break
             except OSError:
                 break
-        return time.monotonic() - self._last_reply < GAME_TIMEOUT_SEC
+        return not self._dismissed and time.monotonic() - self._last_reply < GAME_TIMEOUT_SEC
 
     def close(self) -> None:
         self._sock.close()

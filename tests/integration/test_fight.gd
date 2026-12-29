@@ -35,7 +35,8 @@ func after_each() -> void:
 func after_all() -> void:
 	GameState._path = _real_path
 	GameState.load_from_disk()
-	DirAccess.remove_absolute(PATH)
+	for end: String in ["", GameState.BACKUP]:
+		DirAccess.remove_absolute(PATH + end)
 	WebcamLink.auto_start = true
 	WebcamLink.listen(WebcamLink.PORT)
 
@@ -54,6 +55,8 @@ func _open(id: String = "stage_1") -> void:
 
 func _key(action: String, down: bool = true) -> void:
 	var ev: InputEventKey = InputMap.action_get_events(action)[0].duplicate()
+	ev.keycode = ev.physical_keycode   # 진짜 자판처럼. 단추는 이 값을 본다
+	ev.device = 0
 	ev.pressed = down
 	Input.parse_input_event(ev)
 
@@ -261,3 +264,83 @@ func test_equipped_glove_color_survives_being_hit() -> void:
 	await wait_seconds(0.3)
 	assert_eq(f._player.get_node("LeftGlove").material.get_shader_parameter("tint"), GameState.shop.ITEMS["glove_gold"]["color"])
 	assert_eq(f._player.get_node("LeftGlove").modulate, Color.WHITE)
+
+
+func test_guard_key_released_during_pause_does_not_stick() -> void:
+	await _open()
+	_key("guard")
+	await wait_physics_frames(3)
+	assert_true(f.rules.guarding)
+	f._pause()
+	await wait_physics_frames(2)
+	_key("guard", false)
+	await wait_physics_frames(2)
+	f._overlay.choose(0)
+	await wait_physics_frames(3)
+	assert_false(get_tree().paused)
+	assert_false(f.rules.guarding, "멈춘 동안 키를 뗐으면 가드도 풀린다")
+
+
+func test_escape_closes_the_pause_window() -> void:
+	await _open()
+	for paused: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_ESCAPE
+		ev.physical_keycode = KEY_ESCAPE
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await wait_physics_frames(3)
+		assert_eq(get_tree().paused, paused)
+		assert_eq(f._overlay.visible, paused)
+
+
+func test_leaving_before_the_bell_gives_supplies_back() -> void:
+	GameState.shop.buffs = {"buff_heal": 1}
+	GameState.stage_id = "stage_1"
+	f = load("res://fight/fight.tscn").instantiate()
+	add_child(f)
+	assert_eq(GameState.shop.buffs["buff_heal"], 0)
+	f.free()
+	assert_eq(GameState.shop.buffs["buff_heal"], 1)
+	GameState.shop.buffs = {"buff_heal": 1}
+	await _open()
+	f.free()
+	assert_eq(GameState.shop.buffs["buff_heal"], 0, "종이 울린 뒤에는 쓴 것이다")
+
+
+func test_challenge_done_while_leaving_shows_nothing() -> void:
+	await _open("training")
+	GameState.daily.list()
+	GameState.daily.picks[2] = "burn_kcal"
+	for i: int in 200:
+		GameState.workout.add_action("punch_l")
+	remove_child(f)
+	assert_eq(GameState.daily.progress["burn_kcal"], 30)
+	assert_false(f._fx._notes.has("toast0"), "떠나는 화면에는 글자를 띄우지 않는다")
+
+
+func test_choosing_with_a_key_does_not_also_punch() -> void:
+	await _open("stage_6")
+	f._enemy.hit(f._enemy.max_hp * 0.52, "punch_l")
+	await wait_until(func() -> bool: return f._overlay.visible, 3.0)
+	f._overlay._armed_at = 0
+	_key("punch_left")
+	await wait_physics_frames(1)
+	assert_false(f._overlay.visible)
+	assert_eq(f.rules.stamina, f.rules.max_stamina)
+
+
+func test_guarding_as_a_window_opens_does_not_pick() -> void:
+	await _open("stage_6")
+	f._enemy.hit(f._enemy.max_hp * 0.52, "punch_l")
+	await wait_until(func() -> bool: return f._overlay.visible, 3.0)
+	await wait_physics_frames(2)
+	for down: bool in [true, false]:
+		_key("guard", down)
+		await wait_physics_frames(2)
+	assert_true(f._overlay.visible, "가드 키(스페이스)는 단추를 누르는 키이기도 하다")
+	f._overlay._armed_at = 0
+	for down: bool in [true, false]:
+		_key("guard", down)
+		await wait_physics_frames(2)
+	assert_false(f._overlay.visible)

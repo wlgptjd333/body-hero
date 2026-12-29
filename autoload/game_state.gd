@@ -3,6 +3,7 @@ extends Node
 ## 부분마다 모듈이 따로 있고, 여기서는 묶어서 읽고 쓰기만 한다.
 
 const SAVE_PATH := "user://body_hero_stats.cfg"
+const BACKUP := ".bak"
 const SAVE_DELAY_SEC := 1.0
 const Balance := preload("res://state/balance.gd")
 
@@ -86,7 +87,10 @@ func win(id: String, sec: float, combo: int, damage: float) -> Dictionary:
 
 func load_from_disk() -> void:
 	var cfg := ConfigFile.new()
-	cfg.load(_path)  # 파일이 없으면 빈 값 그대로 = 처음 시작
+	# 저장하다 전원이 꺼져 파일이 깨졌으면 바로 앞의 저장을 쓴다. 둘 다 없으면 처음 시작
+	if cfg.load(_path) != OK and FileAccess.file_exists(_path + BACKUP):
+		cfg = ConfigFile.new()
+		cfg.load(_path + BACKUP)
 	for p: RefCounted in _parts:
 		p.load_from(cfg)
 	difficulty = str(cfg.get_value("progress", "difficulty", "normal"))
@@ -98,7 +102,12 @@ func save_now() -> void:
 	for p: RefCounted in _parts:
 		p.save_to(cfg)
 	cfg.set_value("progress", "difficulty", difficulty)
-	var err := cfg.save(_path)
+	# 다 쓴 다음에 이름을 바꾸므로, 도중에 꺼져도 온전한 저장이 하나는 남는다
+	var err := cfg.save(_path + ".tmp")
+	if err == OK:
+		if FileAccess.file_exists(_path):
+			DirAccess.rename_absolute(_path, _path + BACKUP)
+		err = DirAccess.rename_absolute(_path + ".tmp", _path)
 	if err != OK:
 		push_error("진행 상황 저장 실패 (%s): %s" % [_path, error_string(err)])
 		return
@@ -110,6 +119,7 @@ func reset_all() -> void:
 		p.reset()
 	difficulty = "normal"
 	save_now()
+	DirAccess.remove_absolute(_path + BACKUP)   # 지웠다고 했으면 남기지 않는다
 
 
 func _mark_dirty() -> void:

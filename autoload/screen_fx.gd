@@ -57,7 +57,7 @@ func shake(power: float, sec: float) -> void:
 
 ## 맞는 순간 잠깐 느려진다. 실제 시간으로 재므로 느려진 동안에도 정확히 끝난다.
 func hitstop(ms: int) -> void:
-	_hitstop_until = Time.get_ticks_msec() + ms
+	_hitstop_until = maxi(_hitstop_until, Time.get_ticks_msec() + ms)
 	Engine.time_scale = HITSTOP_SCALE
 
 

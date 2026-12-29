@@ -84,7 +84,7 @@ func set_camera(index: int, p_sensitivity: String, preview: bool) -> void:
 
 func key_text(action: String) -> String:
 	var names := _codes(action).map(func(c: int) -> String: return OS.get_keycode_string(c))
-	return " / ".join(names)
+	return " / ".join(names) if not names.is_empty() else "없음"
 
 
 ## 다른 동작이 쓰던 키면 그쪽에서 뺀다.

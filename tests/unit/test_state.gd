@@ -9,12 +9,17 @@ var g: Node
 
 
 func before_each() -> void:
-	DirAccess.remove_absolute(PATH)
+	_remove_saves()
 	g = _new_state()
 
 
 func after_all() -> void:
-	DirAccess.remove_absolute(PATH)
+	_remove_saves()
+
+
+func _remove_saves() -> void:
+	for end: String in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(PATH + end)
 
 
 func _new_state() -> Node:
@@ -173,7 +178,7 @@ func test_shop_buy_equip_and_use() -> void:
 	g.shop.buy("buff_shield", g.growth)
 	assert_eq(g.growth.sweat, 0)
 	assert_eq(g.shop.use_buffs(), {"damage_mul": 1.15, "shields": 1})
-	assert_eq(g.shop.just_used, ["붕대", "마우스피스"] as Array[String])
+	assert_eq(g.shop.just_used, ["buff_speed", "buff_shield"] as Array[String])
 	assert_eq(g.shop.use_buffs(), {}, "한 경기에 하나씩 쓴다")
 	assert_eq(g.shop.just_used, [] as Array[String])
 
@@ -295,8 +300,9 @@ func test_session_counts_whole_time_and_only_once() -> void:
 	assert_eq(w.end_session(), kcal)
 	assert_almost_eq(w.today_kcal(), kcal, 0.001)
 	w.start_session()
-	w.add_action("punch_l")
-	w.tick(600.0, false)
+	for i: int in 60:
+		w.add_action("guard")
+		w.tick(10.0, false)
 	assert_almost_eq(w.end_session(), 5.5 * 3.5 * 70.0 / 200.0 * 10.0, 0.001, "오래 하면 시간으로 계산한 값이 크다")
 
 
@@ -316,3 +322,34 @@ func test_reset_all() -> void:
 	assert_eq(again.growth.sweat, 0)
 	assert_eq(again.stages.stars, {})
 	assert_eq(again.workout.totals["punch_l"], 0)
+
+
+func test_standing_still_earns_nothing() -> void:
+	var w: RefCounted = g.workout
+	w.start_session()
+	w.add_action("punch_l")
+	for i: int in 3600:
+		w.tick(1.0, false)
+	assert_lt(w.end_session(), 2.0, "주먹 한 번 뻗고 한 시간 세워 두어도 한 시간 운동은 아니다")
+
+
+func test_times_never_show_sixty_seconds() -> void:
+	assert_eq(g.stages.time_text(59.97), "59.9초")
+	assert_eq(g.stages.time_text(119.98), "1분 59.9초")
+	assert_eq(g.stages.time_text(60.0), "1분 0.0초")
+
+
+func test_broken_save_falls_back_to_the_one_before() -> void:
+	g.growth.add_sweat(50)
+	g.save_now()
+	g.growth.add_sweat(5)
+	g.save_now()
+	FileAccess.open(PATH, FileAccess.WRITE).store_string("[meta\nsweat=")   # 저장하다 전원이 꺼졌다
+	assert_eq(_new_state().growth.sweat, 50)
+
+
+func test_reset_leaves_no_old_copy() -> void:
+	g.growth.add_sweat(50)
+	g.save_now()
+	g.reset_all()
+	assert_false(FileAccess.file_exists(PATH + ".bak"))

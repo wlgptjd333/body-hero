@@ -83,6 +83,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	ScreenFx.reset()
+	if phase == Phase.READY and not _training():
+		GameState.shop.return_buffs()   # 종이 울리기 전에 나가면 준비물은 쓰지 않은 것이다
 	GameState.finish_workout()   # 도중에 나가도 움직인 만큼은 받는다
 
 
@@ -123,6 +125,9 @@ func _input(event: InputEvent) -> void:
 		for key: String in KEYS:
 			if event.is_action_pressed(key):
 				_overlay.attack(KEYS[key])
+				if not _overlay.visible:   # 고른 키가 주먹으로도 나가지 않게
+					get_viewport().set_input_as_handled()
+					return
 
 
 func _on_action(action: String, id: int = 0) -> void:
@@ -177,9 +182,9 @@ func _wait_ready(delta: float) -> void:
 
 ## 카운트다운 옆의 글: 상대가 거는 말, 없으면 상대의 특징. 쓴 준비물이 있으면 같이 알린다.
 func _opening() -> String:
-	var used: Array[String] = []
+	var used: Array = []
 	if not _training():
-		used = GameState.shop.just_used
+		used = GameState.shop.just_used.map(func(id: String) -> String: return GameState.shop.ITEMS[id]["name"])
 	return ("“%s”" % config.line if config.line != "" else config.description) + ("\n준비물: %s" % ", ".join(used) if not used.is_empty() else "")
 
 
@@ -366,7 +371,7 @@ func _finish(title: String, wait: float, forward: Array, said: String, won: Dict
 	var stats := [
 		["시간", Stages.time_text(rules.elapsed), "%d초 안에" % Stages.STAR_TIME_SEC, win and rules.elapsed <= Stages.STAR_TIME_SEC],
 		["최고 콤보", str(rules.max_combo), "%d 이상" % Stages.STAR_COMBO, win and rules.max_combo >= Stages.STAR_COMBO],
-		["받은 피해", str(roundi(rules.damage_taken)), "%d 이하" % Stages.STAR_DAMAGE, win and rules.damage_taken <= Stages.STAR_DAMAGE],
+		["받은 피해", str(ceili(rules.damage_taken)), "%d 이하" % Stages.STAR_DAMAGE, win and rules.damage_taken <= Stages.STAR_DAMAGE],
 		["강타", "%d번" % rules.strong_hits, "", false],
 		["태운 열량", "%.0f kcal" % workout["kcal"], "", false],
 		["스웨트", "+%d" % (workout["sweat"] + won.get("sweat", 0)), "가진 것 %d" % GameState.growth.sweat, false],
@@ -384,11 +389,17 @@ func _pause() -> void:
 		return
 	get_tree().paused = true
 	_overlay.open("잠깐 쉬는 중", "", [
-		["계속하기", func() -> void: get_tree().paused = false],
+		["계속하기", _resume],
 		["처음부터", GameState.start_fight.bind(config.id)],
 		["설정", _open_settings],
 		["첫 화면으로", _quit],
 	], false)
+
+
+func _resume() -> void:
+	get_tree().paused = false
+	_key_guard = Input.is_action_pressed("guard")   # 멈춘 동안 뗀 키는 여기까지 오지 않는다
+	_update_guard()
 
 
 func _open_settings() -> void:
@@ -421,6 +432,8 @@ func _refresh_enemy() -> void:
 
 ## 왼쪽 위의 짧은 알림. 한꺼번에 여러 개가 뜨면 아래로 쌓는다.
 func _toast(message: String) -> void:
+	if not _fx.is_inside_tree():   # 경기를 떠나면서 이룬 것
+		return
 	_toasts = _toasts + 1 if Time.get_ticks_msec() < _toast_until else 0
 	if _toasts == 0:
 		Sfx.play("achievement")

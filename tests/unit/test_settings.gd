@@ -96,3 +96,9 @@ func test_camera_change_is_announced_only_when_different() -> void:
 
 func test_camera_list_ignores_other_output() -> void:
 	assert_eq(CameraScan.parse("[ WARN] x\n0\r\n2\n\n"), [0, 2])
+
+
+func test_action_without_a_key_says_so() -> void:
+	s.bind_key("squat", KEY_K)
+	s.bind_key("guard", KEY_K)
+	assert_eq(s.key_text("squat"), "없음")
