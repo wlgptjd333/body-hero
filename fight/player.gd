@@ -7,6 +7,7 @@ signal strike_landed(action: String, strength: float, power: int)
 signal guard_changed(on: bool)
 
 const MatchState := preload("res://fight/match_state.gd")
+const GLOVE_SHADER := preload("res://fight/glove.gdshader")
 const BUFFER_SEC := 0.25
 ## 자세: 쉬는 위치에서 옮길 거리(왼손 기준), 크기 배율
 const PUNCH_REACH := Vector2(76, -205)
@@ -54,7 +55,6 @@ var enabled := true
 
 var _hands := {}
 var _body: Tween
-var _tint := Color.WHITE
 var _clock := 0.0
 
 
@@ -69,10 +69,20 @@ func _ready() -> void:
 	set_tint(GameState.shop.color("glove"))
 
 
+## 글러브 색. 흰색은 그림 그대로(빨강)라는 뜻이다. 상점 그림도 같은 것을 쓴다.
+static func glove_material(c: Color) -> ShaderMaterial:
+	if c == Color.WHITE:
+		return null
+	var m := ShaderMaterial.new()
+	m.shader = GLOVE_SHADER
+	m.set_shader_parameter("tint", c)
+	return m
+
+
 func set_tint(c: Color) -> void:
-	_tint = c
+	var m := glove_material(c)
 	for side: String in _hands:
-		_hands[side].node.modulate = c
+		_hands[side].node.material = m
 
 
 func _process(delta: float) -> void:
@@ -149,7 +159,7 @@ func flash(color: Color, sec: float = 0.18) -> void:
 	for side: String in _hands:
 		var node: Sprite2D = _hands[side].node
 		node.modulate = color
-		create_tween().tween_property(node, "modulate", _tint, sec)
+		create_tween().tween_property(node, "modulate", Color.WHITE, sec)
 
 
 # ── 움직임 ──
@@ -196,7 +206,8 @@ func _leave_trail(h: Hand) -> void:
 	var g := Sprite2D.new()
 	g.texture = h.node.texture
 	g.transform = h.node.transform
-	g.modulate = Color(_tint, 0.3)
+	g.material = h.node.material
+	g.modulate = Color(1, 1, 1, 0.3)
 	add_child(g)
 	move_child(g, 0)   # 진짜 글러브 뒤에 그린다
 	var t := g.create_tween()

@@ -16,13 +16,13 @@ const C_PANEL_SOFT := Color(0.03, 0.03, 0.06, 0.72)
 
 const DISPLAY_FONT := "res://assets/fonts/BlackHanSans-Regular.ttf"
 ## 굵은 제목 글꼴을 쓰는 것들. 나머지는 읽기 쉬운 기본 글꼴
-const DISPLAY: Array[String] = ["Logo", "Title", "Section", "Count", "Combo", "Number", "Note", "HudText", "Stat", "StatGood", "BarText", "PrimaryButton", "ChosenButton", "MenuItem"]
+const DISPLAY: Array[String] = ["Logo", "Title", "Section", "Count", "Combo", "Number", "Note", "HudText", "KeyText", "Stat", "StatGood", "BarText", "PrimaryButton", "ChosenButton", "MenuItem"]
 
 ## 이름: [글자 크기, 색, 외곽선 두께]
 const LABELS := {
 	"Logo": [84, C_TEXT, 16], "Title": [30, C_TEXT, 6], "Section": [20, C_WARN, 0], "Caption": [14, C_TEXT_DIM, 3],
 	"HudText": [24, C_TEXT, 6], "BarText": [18, C_TEXT, 4], "Count": [60, C_WARN, 12], "Combo": [40, C_WARN, 8],
-	"Number": [46, C_TEXT, 10], "Note": [28, C_TEXT, 8], "Stat": [34, C_TEXT, 6], "StatGood": [34, C_WARN, 6],
+	"Number": [46, C_TEXT, 10], "Note": [28, C_TEXT, 8], "KeyText": [17, C_WARN, 0], "Stat": [34, C_TEXT, 6], "StatGood": [34, C_WARN, 6],
 	"Star": [64, C_WARN, 12], "StarOff": [64, Color(1, 1, 1, 0.14), 0],
 }
 const BARS := {"EnemyBar": Color(0.95, 0.2, 0.27), "ChipBar": Color(1.0, 0.93, 0.75), "HpBar": Color(0.2, 0.85, 0.45), "StaminaBar": Color(1.0, 0.7, 0.18)}
@@ -50,7 +50,7 @@ static func build() -> Theme:
 	_button(t, "Button", C_BUTTON, 16)
 	_button(t, "OptionButton", C_BUTTON, 16)
 	_button(t, "PrimaryButton", C_PRIMARY, 22, 0.14)
-	_button(t, "ChosenButton", C_WARN, 16)
+	_button(t, "ChosenButton", C_WARN, 18)
 	t.set_color("font_color", "ChosenButton", Color(0.1, 0.06, 0.02))
 	for state: String in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		t.set_color(state, "ChosenButton", Color(0.1, 0.06, 0.02))
@@ -77,6 +77,8 @@ static func build() -> Theme:
 	t.set_stylebox("panel", "WideBand", wide)
 	t.set_type_variation("Card", "PanelContainer")
 	t.set_stylebox("panel", "Card", box(Color(1, 1, 1, 0.055), 12))
+	t.set_type_variation("CardOn", "PanelContainer")
+	t.set_stylebox("panel", "CardOn", box(Color(C_WARN, 0.1), 12, C_WARN, 2))
 	for sep: String in ["VBoxContainer", "HBoxContainer"]:
 		t.set_constant("separation", sep, 10)
 	_bar(t, "ProgressBar", C_ACCENT)

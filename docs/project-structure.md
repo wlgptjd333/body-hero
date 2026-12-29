@@ -36,7 +36,9 @@
 * **`telegraph.gd`** 적의 공격 예고. 주먹 자리(`.tres`의 `fist`)에서 고리가 좁혀진다.
 * **`hit_fx.gd`** 타격 획, 조각, 고리, 숫자. 글자가 뜨는 자리는 `fight.gd` 위쪽 상수에 모여 있고, 한 자리에는 하나만 뜬다.
 * **`choice_overlay.gd`** 일시정지·승패·버프 창. 왼손·오른손 공격으로도 고를 수 있다.
-* **`menu/popup.gd`** 모든 창의 틀. 창은 `_build()`에서 내용을 만들고 값이 바뀌면 `refresh()`한다.
+* **`menu/popup.gd`** 모든 창의 틀. 창은 `_build()`에서 내용을 만들고 값이 바뀌면 `refresh()`한다. 갈래 단추는 `tabs()`, 그림 카드는 `picture_card()`.
+* **`menu/move_figure.gd`** 게임 방법의 움직이는 사람. 자세는 `POSES`, 순서는 `MOVES`에 숫자로 적혀 있다.
+* **`menu/shop_picture.gd`** 상점 그림. 글러브와 타격 효과는 경기에서 쓰는 것을 그대로 그린다. 글러브 색은 `fight/glove.gdshader`가 빨간 곳만 바꾼다.
 
 ## 저장 파일 (`user://`)
 

@@ -256,4 +256,5 @@ func test_equipped_glove_color_survives_being_hit() -> void:
 	await _open()
 	f._enemy.attack_landed.emit(10.0, false)
 	await wait_seconds(0.3)
-	assert_eq(f._player.get_node("LeftGlove").modulate, Color(1, 0.82, 0.2))
+	assert_eq(f._player.get_node("LeftGlove").material.get_shader_parameter("tint"), GameState.shop.ITEMS["glove_gold"]["color"])
+	assert_eq(f._player.get_node("LeftGlove").modulate, Color.WHITE)

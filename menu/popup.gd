@@ -5,6 +5,7 @@ extends Control
 signal closed
 
 var _body := VBoxContainer.new()
+var _head: HBoxContainer
 var _scroll := ScrollContainer.new()
 
 
@@ -23,7 +24,8 @@ func _init(title: String = "", width: float = 640.0, height: float = 560.0) -> v
 	center.add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
-	box.add_child(UITheme.row([UITheme.label(title, "Title"), UITheme.button("닫기", close, "", "")]))
+	_head = UITheme.row([UITheme.label(title, "Title"), UITheme.button("닫기", close, "", "")])
+	box.add_child(_head)
 	_scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_scroll)
@@ -51,10 +53,19 @@ func close() -> void:
 
 
 func refresh() -> void:
+	var held := _buttons().find(get_viewport().gui_get_focus_owner()) if is_inside_tree() else -1
 	for c: Node in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
 	_build(_body)
+	if held >= 0:   # 키보드로 고르던 자리를 잃지 않게
+		var now := _buttons()
+		if held < now.size():
+			now[held].grab_focus.call_deferred()
+
+
+func _buttons() -> Array:
+	return _body.find_children("*", "BaseButton", true, false)
 
 
 func _build(_box: VBoxContainer) -> void:
@@ -63,6 +74,41 @@ func _build(_box: VBoxContainer) -> void:
 
 func section(text: String) -> void:
 	_body.add_child(UITheme.label(text, "Section"))
+
+
+## 위쪽의 갈래 단추. 고르면 on_pick(번호)를 부르고 다시 그린다.
+func tabs(names: Array[String], current: int, on_pick: Callable) -> void:
+	var row: Array = []
+	for i: int in names.size():
+		var b := UITheme.button(names[i], func() -> void:
+			on_pick.call(i)
+			refresh.call_deferred(), "ChosenButton" if i == current else "")
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		row.append(b)
+	_body.add_child(UITheme.row(row))
+
+
+## 그림이 위에 있는 세로 카드. 한 줄에 여러 개를 나란히 놓는다.
+static func picture_card(picture: Control, picture_height: float, title: String, note: String, desc: String, control: Control = null, chosen: bool = false) -> Control:
+	var v := VBoxContainer.new()
+	picture.custom_minimum_size.y = picture_height
+	v.add_child(picture)
+	for part: Array in [[title, "HudText"], [note, "KeyText"], [desc, ""]]:
+		if part[0] != "":
+			var l := UITheme.label(part[0], part[1], true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+	if control:
+		var gap := Control.new()
+		gap.size_flags_vertical = SIZE_EXPAND_FILL
+		v.add_child(gap)
+		v.add_child(control)
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = "CardOn" if chosen else "Card"
+	panel.custom_minimum_size.x = 10   # 글 길이와 상관없이 폭을 똑같이 나눈다
+	panel.size_flags_horizontal = SIZE_EXPAND_FILL
+	panel.add_child(v)
+	return panel
 
 
 ## 왼쪽에 이름, 오른쪽에 조작하는 것들

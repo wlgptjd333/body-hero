@@ -2,9 +2,9 @@ extends "res://state/save_part.gd"
 ## 상점: 글러브 색, 히트 이펙트(영구)와 다음 경기 버프(소모품).
 
 const ITEMS := {
-	"glove_red": {"name": "붉은 글러브", "kind": "glove", "price": 5, "desc": "붉은색 글러브", "color": Color(1, 0.35, 0.35)},
-	"glove_blue": {"name": "푸른 글러브", "kind": "glove", "price": 5, "desc": "푸른색 글러브", "color": Color(0.35, 0.55, 1)},
-	"glove_gold": {"name": "황금 글러브", "kind": "glove", "price": 20, "desc": "화려한 황금 글러브", "color": Color(1, 0.82, 0.2)},
+	"glove_red": {"name": "붉은 글러브", "kind": "glove", "price": 5, "desc": "짙은 붉은색 글러브", "color": Color(0.6, 0.03, 0.12)},
+	"glove_blue": {"name": "푸른 글러브", "kind": "glove", "price": 5, "desc": "푸른색 글러브", "color": Color(0.25, 0.5, 1)},
+	"glove_gold": {"name": "황금 글러브", "kind": "glove", "price": 20, "desc": "화려한 황금 글러브", "color": Color(1, 0.7, 0.12)},
 	"buff_speed": {"name": "아드레날린", "kind": "buff", "price": 3, "desc": "다음 경기 공격력 +15%", "effect": {"damage_mul": 1.15}},
 	"buff_heal": {"name": "에너지 드링크", "kind": "buff", "price": 3, "desc": "다음 경기 최대 체력 +20%", "effect": {"max_hp_mul": 1.2}},
 	"buff_shield": {"name": "바세린", "kind": "buff", "price": 4, "desc": "다음 경기 첫 피해 1회 무효", "effect": {"shields": 1}},

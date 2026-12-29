@@ -4,11 +4,25 @@ extends GutTest
 const MENU := "res://menu/main_menu.tscn"
 
 
+const PATH := "user://test_menus_save.cfg"
+
+var _real_path := ""
+
+
 func before_all() -> void:
 	WebcamLink.auto_start = false
+	_real_path = GameState._path
+
+
+func before_each() -> void:
+	GameState._path = PATH
+	GameState.reset_all()
 
 
 func after_all() -> void:
+	GameState._path = _real_path
+	GameState.load_from_disk()
+	DirAccess.remove_absolute(PATH)
 	WebcamLink.auto_start = true
 
 
@@ -58,7 +72,7 @@ func test_record_tabs() -> void:
 		p._tab = i
 		p.refresh()
 		await wait_physics_frames(2)
-		assert_gt(p._body.get_child_count(), 3, p.TABS[i])
+		assert_gt(p.find_children("*", "Label", true, false).size(), 8, p.TABS[i])
 
 
 func test_settings_shows_only_what_is_needed() -> void:
@@ -79,3 +93,54 @@ func test_reset_needs_two_presses() -> void:
 	p._confirm_reset = true
 	p.refresh()
 	assert_has(_buttons(p), "정말 지우기")
+
+
+## 창마다 갈래를 모두 열어 보고, 단추가 창 밖으로 나가거나 스크롤해야 보이지 않는지
+func test_tabs_fit_without_scrolling() -> void:
+	GameState.growth.levels["hp"] = 3   # 되돌리기 단추까지 보이게
+	for path: String in ["shop_panel", "how_to_play_panel", "records_panel"]:
+		var p: Control = load("res://menu/%s.gd" % path).new()
+		add_child_autofree(p)
+		for i: int in p.TABS.size():
+			p._tab = i
+			p.refresh()
+			await wait_physics_frames(3)
+			assert_lte(p._body.get_parent().size.y, p._scroll.size.y + 1.0, "%s %s 높이" % [path, p.TABS[i]])
+			assert_lte(p._body.get_parent().size.x, p._scroll.size.x + 1.0, "%s %s 폭" % [path, p.TABS[i]])
+	GameState.growth.levels["hp"] = 0
+
+
+func test_default_glove_takes_the_bought_one_off() -> void:
+	var shop := GameState.shop
+	shop.owned["glove_blue"] = true
+	shop.equip("glove", "glove_blue")
+	var p: Control = load("res://menu/shop_panel.gd").new()
+	add_child_autofree(p)
+	p._tab = 2
+	p.refresh()
+	var first: Button = p._buttons()[p.TABS.size()]
+	assert_eq(first.text, "장착")
+	first.pressed.emit()
+	assert_eq(shop.equipped["glove"], "")
+	shop.reset()
+
+
+func test_keyboard_focus_stays_after_buying() -> void:
+	GameState.growth.sweat = 5
+	var p: Control = load("res://menu/shop_panel.gd").new()
+	add_child_autofree(p)
+	p._buttons()[5].grab_focus()
+	p._buttons()[5].pressed.emit()
+	await wait_physics_frames(3)
+	assert_eq(GameState.growth.levels["stamina"], 1)
+	assert_eq(get_viewport().gui_get_focus_owner(), p._buttons()[5])
+	GameState.growth.reset()
+
+
+func test_every_demo_move_uses_known_poses() -> void:
+	var F := load("res://menu/move_figure.gd")
+	for m: String in F.MOVES:
+		var f: Control = autofree(F.make(m))
+		for i: int in 20:
+			for j: Vector2 in f.joints(F.MOVES[m][-1][0] * i / 19.0):
+				assert_true(Rect2(-40, -120, 120, 125).has_point(j), "%s %s" % [m, j])

@@ -27,7 +27,7 @@ func _build(box: VBoxContainer) -> void:
 
 func _thumb(id: String) -> Control:
 	var c: StageConfig = GameState.stages.config(id)
-	var view := _scene(c, THUMB, 0.92 if id == _picked else 0.68)
+	var view := scene(c, THUMB, 0.92 if id == _picked else 0.68)
 	var name := UITheme.label(c.monster, "HudText")
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
@@ -54,7 +54,7 @@ func _thumb(id: String) -> Control:
 func _detail() -> Control:
 	var s := GameState.stages
 	var c: StageConfig = s.config(_picked)
-	var view := _scene(c, PREVIEW, 1.0)
+	var view := scene(c, PREVIEW, 1.0)
 	var title := UITheme.label("%s\n%s" % [c.title, c.monster], "Title")
 	title.position = Vector2(18, 12)
 	view.add_child(title)
@@ -92,7 +92,7 @@ func _detail() -> Control:
 
 
 ## 배경 앞에 적이 서 있는 그림.
-static func _scene(c: StageConfig, area: Vector2, light: float) -> Control:
+static func scene(c: StageConfig, area: Vector2, light: float) -> Control:
 	var view := Control.new()
 	view.custom_minimum_size = area
 	view.clip_contents = true

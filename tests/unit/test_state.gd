@@ -132,7 +132,7 @@ func test_shop_buy_equip_and_use() -> void:
 	assert_false(g.shop.buy("glove_red", g.growth), "이미 있다")
 	assert_true(g.shop.equip("glove", "glove_red"))
 	assert_false(g.shop.equip("hit_effect", "glove_red"), "종류가 다르다")
-	assert_eq(g.shop.color("glove"), Color(1, 0.35, 0.35))
+	assert_eq(g.shop.color("glove"), g.shop.ITEMS["glove_red"]["color"])
 	g.shop.buy("buff_speed", g.growth)
 	g.shop.buy("buff_shield", g.growth)
 	assert_eq(g.growth.sweat, 0)
