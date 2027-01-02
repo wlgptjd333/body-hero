@@ -97,7 +97,7 @@ func restart() -> void:
 	if auto_start and status not in ["off", "installing", "port_busy"]:
 		stop()
 		_set_status("off")
-		start()
+		ensure_started()   # 파이썬을 받지 못해 멈춰 있었으면 다시 받는다
 
 
 func start() -> void:

@@ -164,9 +164,10 @@ func load_from(cfg: ConfigFile) -> void:
 	var w := section(cfg, "workout")
 	last_kcal = float(w.get("last_session_calories", 0.0))
 	set_body(float(w.get("height_cm", 170.0)), float(w.get("weight_kg", 70.0)), int(w.get("age", 30)), str(w.get("gender", "male")))
-	# v1.1까지는 목표를 정하지 않아도 읽을 때마다 최솟값 50으로 바뀌었다
 	var g := float(w.get("daily_kcal_goal", 0.0))
-	set_goal(g if g > GOAL_MIN else 0.0)
+	# v1.1까지는 목표를 정하지 않아도 읽을 때마다 최솟값 50으로 바뀌었다. 지금 저장한 50은 직접 고른 것이다
+	var old := not cfg.has_section_key("meta", "version")
+	set_goal(0.0 if old and g <= GOAL_MIN else g)
 	daily_kcal = section(cfg, "daily_calories")
 	daily_weight = section(cfg, "daily_weight_log")
 

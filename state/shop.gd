@@ -117,3 +117,4 @@ func reset() -> void:
 	owned = {}
 	buffs = {}
 	equipped = {"glove": "", "hit_effect": ""}
+	just_used = []
