@@ -111,6 +111,22 @@ func test_no_goal_stays_no_goal() -> void:
 	assert_eq(g.workout.goal(), 300.0)
 
 
+func test_lowest_goal_is_kept() -> void:
+	g.workout.set_goal(50.0)
+	g.save_now()
+	g.load_from_disk()
+	assert_eq(g.workout.custom_goal, 50.0)
+
+
+## v1.1까지는 목표를 정하지 않아도 50으로 저장됐다
+func test_old_automatic_goal_is_dropped() -> void:
+	var c := ConfigFile.new()
+	c.set_value("workout", "daily_kcal_goal", 50.0)
+	c.save(PATH)
+	g.load_from_disk()
+	assert_eq(g.workout.custom_goal, 0.0)
+
+
 func test_change_marks_save_and_quit_writes_it() -> void:
 	g.growth.add_sweat(5)
 	assert_true(g._dirty)
@@ -322,6 +338,17 @@ func test_reset_all() -> void:
 	assert_eq(again.growth.sweat, 0)
 	assert_eq(again.stages.stars, {})
 	assert_eq(again.workout.totals["punch_l"], 0)
+
+
+## 카운트다운 중에 모두 지우고 나가면, 지운 준비물을 되돌리지 않는다
+func test_reset_forgets_supplies_in_use() -> void:
+	g.growth.add_sweat(15)
+	g.shop.buy("buff_speed", g.growth)
+	g.shop.use_buffs()
+	g.reset_all()
+	g.shop.return_buffs()
+	assert_eq(g.shop.just_used, [] as Array[String])
+	assert_eq(g.shop.buffs, {})
 
 
 func test_standing_still_earns_nothing() -> void:
